@@ -2,7 +2,7 @@ import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getI18n, localeDate } from "@/lib/i18n";
 import { errorText } from "@/lib/error-text";
-import { countTickets, formatEventDate } from "@/lib/format";
+import { activeTicketCount, countTickets, formatEventDate } from "@/lib/format";
 import { forgetExpiredReservations } from "@/lib/reservations";
 import { fulfillCheckoutSession } from "@/lib/stripe-checkout";
 import { syncTicketPasses } from "@/lib/tickets";
@@ -78,17 +78,14 @@ export default async function MyTicketsPage({
     };
   });
 
+  const activeCount = activeTicketCount(tickets);
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold text-gray-900">{t.myTickets.title}</h1>
       {paymentNotice ? <p className="mt-4 text-sm text-red-600">{paymentNotice}</p> : null}
       <p className="mt-1 text-sm text-gray-500">
-        {tickets.length === 0
-          ? t.myTickets.subtitle
-          : countTickets(
-              tickets.reduce((sum, ticket) => sum + ticket.quantity, 0),
-              locale,
-            )}
+        {tickets.length === 0 ? t.myTickets.subtitle : countTickets(activeCount, locale)}
       </p>
       <TicketList tickets={tickets} />
     </div>

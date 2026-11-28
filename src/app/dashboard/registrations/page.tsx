@@ -8,6 +8,7 @@ import { forgetExpiredReservations } from "@/lib/reservations";
 import { filterQuery, registrationWhere, type RegistrationFilters } from "@/lib/registration-filters";
 import { displayPayment } from "@/lib/payments";
 import { personName } from "@/lib/person";
+import { personStatus, registrationListRows, registrationTotal } from "@/lib/registration-people";
 import { BlockAction } from "@/components/blacklist/block-action";
 
 const STATUSES = ["PENDING", "CONFIRMED", "CHECKED_IN", "CANCELLED"] as const;
@@ -42,7 +43,16 @@ export default async function DashboardRegistrationsPage({
           user: { select: { id: true, name: true, lastName: true, phone: true, email: true } },
           event: { select: { title: true, organizationId: true } },
           payments: { select: { status: true, amount: true, createdAt: true } },
-          tickets: { select: { checkedInAt: true } },
+          tickets: {
+            select: {
+              id: true,
+              position: true,
+              holderName: true,
+              holderLastName: true,
+              holderPhone: true,
+              checkedInAt: true,
+            },
+          },
         },
         orderBy: { createdAt: "desc" },
       })
@@ -63,6 +73,8 @@ export default async function DashboardRegistrationsPage({
     CANCELLED: "bg-red-100 text-red-700",
     CHECKED_IN: "bg-blue-100 text-blue-700",
   };
+  const rows = registrationListRows(registrations);
+  const total = registrationTotal(rows, filters.status);
   const filtering = Boolean(filters.q || filters.status || filters.event || filters.payment);
   const exportHref = `/dashboard/registrations/export?${filterQuery(filters).toString()}`;
 
@@ -72,7 +84,7 @@ export default async function DashboardRegistrationsPage({
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{t.dashboard.registrations}</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {tReplace(t.dashboard.total, { count: registrations.length })}
+            {tReplace(t.dashboard.total, { count: total })}
           </p>
         </div>
         <Link
@@ -133,7 +145,7 @@ export default async function DashboardRegistrationsPage({
         </button>
       </form>
 
-      {registrations.length === 0 ? (
+      {rows.length === 0 ? (
         <div className="mt-12 text-center text-gray-500">
           {filtering ? t.dashboard.noFilterResults : t.dashboard.noRegistrations}
         </div>
@@ -156,22 +168,22 @@ export default async function DashboardRegistrationsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {registrations.map((reg) => (
-                <tr key={reg.id} className="hover:bg-gray-50">
+              {rows.map(({ registration: reg, person, account }) => {
+                const status = personStatus(reg.status, person.checkedIn);
+                const blocked = account && blockedKeys.has(`${reg.event.organizationId}:${reg.user.id}`);
+                return (
+                <tr key={person.key} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <p className="font-medium text-gray-900">
-                      {personName(reg.user)}
-                      {blockedKeys.has(`${reg.event.organizationId}:${reg.user.id}`) ? (
+                      {person.name}
+                      {blocked ? (
                         <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
                           {t.blacklist.blocked}
                         </span>
                       ) : null}
-                      {reg.status !== "CANCELLED" && reg.quantity > 1 ? (
-                        <span className="ml-2 text-xs font-normal text-gray-500">×{reg.quantity}</span>
-                      ) : null}
                     </p>
-                    {reg.user.phone ? <p className="text-xs text-gray-700">{reg.user.phone}</p> : null}
-                    <p className="text-xs text-gray-500">{reg.user.email}</p>
+                    {person.phone ? <p className="text-xs text-gray-700">{person.phone}</p> : null}
+                    {person.email ? <p className="text-xs text-gray-500">{person.email}</p> : null}
                   </td>
                   <td className="px-4 py-3 text-gray-700">{reg.event.title}</td>
                   <td className="hidden px-4 py-3 text-gray-500 sm:table-cell">
@@ -179,9 +191,9 @@ export default async function DashboardRegistrationsPage({
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[reg.status] || "bg-gray-100"}`}
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[status] || "bg-gray-100"}`}
                     >
-                      {t.status[reg.status as keyof typeof t.status] || reg.status}
+                      {t.status[status as keyof typeof t.status] || status}
                     </span>
                   </td>
                   <td className="hidden px-4 py-3 md:table-cell">
@@ -195,26 +207,22 @@ export default async function DashboardRegistrationsPage({
                     </span>
                   </td>
                   <td className="px-4 py-3 text-gray-600">
-                    {(() => {
-                      const arrived = reg.tickets.filter((ticket) => ticket.checkedInAt).length;
-                      if (arrived === 0) return reg.status === "CHECKED_IN" ? t.dashboard.attended : t.dashboard.notAttended;
-                      if (arrived >= reg.quantity) return t.dashboard.attended;
-                      return `${arrived}/${reg.quantity}`;
-                    })()}
+                    {person.checkedIn ? t.dashboard.attended : t.dashboard.notAttended}
                   </td>
                   <td className="px-4 py-3">
-                    {reg.user.id === user.id ? null : (
+                    {account && reg.user.id !== user.id ? (
                       <BlockAction
                         userId={reg.user.id}
                         organizationId={reg.event.organizationId}
-                        blocked={blockedKeys.has(`${reg.event.organizationId}:${reg.user.id}`)}
+                        blocked={blocked}
                         name={personName(reg.user)}
                         email={reg.user.email}
                       />
-                    )}
+                    ) : null}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

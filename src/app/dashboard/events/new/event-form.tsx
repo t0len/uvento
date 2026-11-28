@@ -58,6 +58,11 @@ export function EventForm({
   const { t } = useI18n();
   const formRef = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
+  const [participation, setParticipation] = useState<"OPEN" | "FREE" | "PAID">(
+    initial?.participationType ?? "FREE",
+  );
+  const [ticketPrice, setTicketPrice] = useState(String(initial?.price ?? 0));
+  const showPrice = participation === "PAID";
   const [startClock, setStartClock] = useState(initial?.startTime ?? "");
   const [endClock, setEndClock] = useState(initial?.endTime ?? "");
   const [clockTried, setClockTried] = useState(false);
@@ -377,7 +382,11 @@ export function EventForm({
         <select
           id="participationType"
           name="participationType"
-          defaultValue={initial?.participationType ?? "FREE"}
+          value={participation}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (next === "OPEN" || next === "FREE" || next === "PAID") setParticipation(next);
+          }}
           className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
         >
           <option value="OPEN">{t.events.openEvent}</option>
@@ -385,21 +394,26 @@ export function EventForm({
           <option value="PAID">{t.events.paidEvent}</option>
         </select>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="price" className="block text-sm font-medium text-gray-700">
-            {t.dashboard.formPrice}
-          </label>
-          <input
-            id="price"
-            name="price"
-            type="number"
-            min={0}
-            defaultValue={initial?.price ?? 0}
-            className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-            placeholder={t.dashboard.phPrice}
-          />
-        </div>
+      <div className={showPrice ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
+        {showPrice ? (
+          <div>
+            <label htmlFor="price" className="block text-sm font-medium text-gray-700">
+              {t.dashboard.formPrice}
+            </label>
+            <input
+              id="price"
+              name="price"
+              type="number"
+              min={0}
+              value={ticketPrice}
+              onChange={(event) => setTicketPrice(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
+              placeholder={t.dashboard.phPrice}
+            />
+          </div>
+        ) : (
+          <input type="hidden" name="price" value="0" />
+        )}
         <div>
           <label htmlFor="capacity" className="block text-sm font-medium text-gray-700">
             {t.dashboard.formCapacity}

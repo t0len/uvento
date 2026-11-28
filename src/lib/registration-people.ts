@@ -1,0 +1,84 @@
+import { personName } from "@/lib/person";
+import { isGuestHolder } from "@/lib/tickets";
+
+type TicketRow = {
+  id: string;
+  position: number;
+  holderName: string;
+  holderLastName: string;
+  holderPhone: string;
+  checkedInAt: Date | null;
+};
+
+type RegistrationLike = {
+  id: string;
+  status: string;
+  quantity: number;
+  user: { name: string; lastName: string; phone: string | null; email: string };
+  tickets: TicketRow[];
+};
+
+export type RegistrationPerson = {
+  key: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  buyer: boolean;
+  checkedIn: boolean;
+};
+
+export function registrationPeople(registration: RegistrationLike): RegistrationPerson[] {
+  const buyer = registration.user;
+  const active = registration.tickets
+    .filter((ticket) => ticket.position <= registration.quantity)
+    .sort((a, b) => a.position - b.position);
+
+  if (active.length === 0) {
+    return [
+      {
+        key: registration.id,
+        name: personName(buyer),
+        phone: buyer.phone,
+        email: buyer.email,
+        buyer: true,
+        checkedIn: registration.status === "CHECKED_IN",
+      },
+    ];
+  }
+
+  return active.map((ticket) => {
+    const guest = isGuestHolder(buyer, ticket);
+    const named = personName({ name: ticket.holderName, lastName: ticket.holderLastName });
+    return {
+      key: ticket.id,
+      name: named || personName(buyer),
+      phone: ticket.holderPhone || (guest ? null : buyer.phone),
+      email: guest ? null : buyer.email,
+      buyer: !guest,
+      checkedIn: Boolean(ticket.checkedInAt),
+    };
+  });
+}
+
+export function personStatus(registrationStatus: string, checkedIn: boolean) {
+  if (registrationStatus === "CANCELLED" || registrationStatus === "PENDING") return registrationStatus;
+  if (checkedIn) return "CHECKED_IN";
+  return registrationStatus;
+}
+
+export function registrationListRows<T extends RegistrationLike>(registrations: T[]) {
+  return registrations.flatMap((registration) => {
+    const people = registrationPeople(registration);
+    const accountKey = people.find((person) => person.buyer)?.key ?? people[0]?.key;
+    return people.map((person) => ({
+      registration,
+      person,
+      account: person.key === accountKey,
+    }));
+  });
+}
+
+/** Each ticket is one registration. Cancelled ones drop out unless that status is the active filter. */
+export function registrationTotal(rows: { registration: { status: string } }[], statusFilter?: string) {
+  return rows.filter(({ registration }) => statusFilter || registration.status !== "CANCELLED").length;
+}

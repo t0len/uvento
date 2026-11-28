@@ -60,7 +60,7 @@ export function ReasonDialog({
   }
 
   function submit() {
-    if (words === 0 || over || busy) return;
+    if (busy || (blocking && (words === 0 || over))) return;
     setError(null);
     setSaving(true);
     const data = new FormData();
@@ -98,23 +98,27 @@ export function ReasonDialog({
           submit();
         }}
       >
-        <label className="block text-sm font-medium text-gray-700" htmlFor="block-reason">
-          {t.blacklist.reason}
-        </label>
-          <textarea
-          id="block-reason"
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          rows={5}
-          autoFocus
-          disabled={busy}
-          placeholder={t.blacklist.reasonPlaceholder}
-          className="mt-1 w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
-        />
-        <p className={`mt-1 text-right text-xs ${over ? "text-red-600" : words > 200 ? "text-amber-600" : "text-gray-400"}`}>
-          {fill(t.blacklist.words, { count: words })}
-        </p>
-        <div className="mt-3">
+        {blocking ? (
+          <>
+            <label className="block text-sm font-medium text-gray-700" htmlFor="block-reason">
+              {t.blacklist.reason}
+            </label>
+            <textarea
+              id="block-reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              rows={5}
+              autoFocus
+              disabled={busy}
+              placeholder={t.blacklist.reasonPlaceholder}
+              className="mt-1 w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-gray-500"
+            />
+            <p className={`mt-1 text-right text-xs ${over ? "text-red-600" : words > 200 ? "text-amber-600" : "text-gray-400"}`}>
+              {fill(t.blacklist.words, { count: words })}
+            </p>
+          </>
+        ) : null}
+        <div className={blocking ? "mt-3" : ""}>
           <input
             ref={fileRef}
             type="file"
@@ -161,7 +165,7 @@ export function ReasonDialog({
           </button>
           <button
             type="submit"
-            disabled={busy || words === 0 || over}
+            disabled={busy || (blocking && (words === 0 || over))}
             aria-busy={busy}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${
               blocking ? "bg-red-600 hover:bg-red-700" : "bg-gray-900 hover:bg-gray-800"

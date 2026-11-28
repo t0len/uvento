@@ -43,6 +43,28 @@ export function isSelfHolder(
   return true;
 }
 
+/** Check-in refuses a blocked account only on that person's own pass. */
+export function rejectsBlockedBuyer(
+  blocked: boolean,
+  buyer: { name: string; lastName: string; phone: string | null },
+  pass: { holderName: string; holderLastName: string; holderPhone: string },
+) {
+  return blocked && !isGuestHolder(buyer, pass);
+}
+
+/** A named holder who is not the buyer keeps their ticket if that account is blocked. */
+export function isGuestHolder(
+  buyer: { name: string; lastName: string; phone: string | null },
+  holder: { holderName: string; holderLastName: string; holderPhone: string },
+) {
+  if (!holder.holderName.trim()) return false;
+  return !isSelfHolder(buyer, {
+    name: holder.holderName,
+    lastName: holder.holderLastName,
+    phone: holder.holderPhone,
+  });
+}
+
 export function hasSelfTicket(
   buyer: { name: string; lastName: string; phone: string | null },
   tickets: { position: number; holderName: string; holderLastName: string; holderPhone: string }[],

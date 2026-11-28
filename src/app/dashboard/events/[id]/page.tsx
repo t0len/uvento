@@ -6,6 +6,7 @@ import { getI18n, localeDate } from "@/lib/i18n";
 import { formatEventDate, formatKzt, formatKztAmount } from "@/lib/format";
 import { completedRevenue, displayPayment } from "@/lib/payments";
 import { personName } from "@/lib/person";
+import { personStatus, registrationPeople } from "@/lib/registration-people";
 import { forgetExpiredReservations } from "@/lib/reservations";
 import { EventActions } from "./event-actions";
 import { BlockAction } from "@/components/blacklist/block-action";
@@ -29,6 +30,16 @@ export default async function DashboardEventDetailPage({
         include: {
           user: { select: { id: true, name: true, lastName: true, phone: true, email: true } },
           payments: { select: { status: true, amount: true, quantity: true, reservedUntil: true, createdAt: true } },
+          tickets: {
+            select: {
+              id: true,
+              position: true,
+              holderName: true,
+              holderLastName: true,
+              holderPhone: true,
+              checkedInAt: true,
+            },
+          },
         },
         orderBy: { createdAt: "desc" },
       },
@@ -141,29 +152,32 @@ export default async function DashboardEventDetailPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {event.registrations.map((reg) => (
-                <tr key={reg.id}>
+              {event.registrations.flatMap((reg) => {
+                const people = registrationPeople(reg);
+                const accountKey = people.find((person) => person.buyer)?.key ?? people[0]?.key;
+                return people.map((person) => {
+                  const status = personStatus(reg.status, person.checkedIn);
+                  const account = person.key === accountKey;
+                  return (
+                <tr key={person.key}>
                   <td className="px-4 py-3 text-gray-900">
-                    <span className="font-medium">{personName(reg.user)}</span>
-                    {blockedIds.has(reg.user.id) ? (
+                    <span className="font-medium">{person.name}</span>
+                    {account && blockedIds.has(reg.user.id) ? (
                       <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
                         {t.blacklist.blocked}
                       </span>
                     ) : null}
-                    {reg.status !== "CANCELLED" && reg.quantity > 1 ? (
-                      <span className="ml-2 text-xs text-gray-500">×{reg.quantity}</span>
-                    ) : null}
-                    {reg.user.phone ? <p className="text-xs text-gray-500">{reg.user.phone}</p> : null}
+                    {person.phone ? <p className="text-xs text-gray-500">{person.phone}</p> : null}
                   </td>
                   <td className="hidden overflow-hidden px-4 py-3 text-gray-500 sm:table-cell">
-                    <span className="block truncate" title={reg.user.email}>
-                      {reg.user.email}
+                    <span className="block truncate" title={person.email ?? ""}>
+                      {person.email ?? ""}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
                     <RegBadge
-                      status={reg.status}
-                      label={t.status[reg.status as keyof typeof t.status] || reg.status}
+                      status={status}
+                      label={t.status[status as keyof typeof t.status] || status}
                     />
                   </td>
                   <td className="hidden whitespace-nowrap px-4 py-3 text-gray-500 md:table-cell">
@@ -175,7 +189,7 @@ export default async function DashboardEventDetailPage({
                     })()}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    {reg.user.id === user.id ? null : (
+                    {account && reg.user.id !== user.id ? (
                       <BlockAction
                         userId={reg.user.id}
                         organizationId={event.organizationId}
@@ -183,10 +197,12 @@ export default async function DashboardEventDetailPage({
                         name={personName(reg.user)}
                         email={reg.user.email}
                       />
-                    )}
+                    ) : null}
                   </td>
                 </tr>
-              ))}
+                  );
+                });
+              })}
             </tbody>
           </table>
           </div>

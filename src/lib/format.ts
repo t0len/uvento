@@ -16,6 +16,15 @@ export function formatKztAmount(amount: number, locale = "ru") {
   return formatTenge(Number.isFinite(amount) ? amount : 0, locale);
 }
 
+/** Upcoming passes the person can still use: confirmed or already checked in. */
+export function activeTicketCount(
+  tickets: { upcoming: boolean; status: string; quantity: number }[],
+) {
+  return tickets
+    .filter((ticket) => ticket.upcoming && (ticket.status === "CONFIRMED" || ticket.status === "CHECKED_IN"))
+    .reduce((sum, ticket) => sum + ticket.quantity, 0);
+}
+
 export function countTickets(count: number, locale: string) {
   if (locale === "en") return `${count} ${count === 1 ? "ticket" : "tickets"}`;
   if (locale === "kk") return `${count} билет`;

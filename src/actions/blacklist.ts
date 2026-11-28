@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { errorText } from "@/lib/error-text";
-import { normalizeBlockReason } from "@/lib/block-reason";
+import { reasonForBlacklistAction } from "@/lib/block-reason";
 import { cancelActiveRegistrations, historyEntry } from "@/lib/blacklist";
 import { deleteBlockDocument, saveBlockDocument, signedBlockDocumentUrl } from "@/lib/block-documents";
 import { revalidatePath } from "next/cache";
@@ -44,7 +44,7 @@ async function record(
   if (!organizationId || !userId) return { error: await say("userNotFound") };
   if (userId === actor.id) return { error: await say("cannotBlockSelf") };
 
-  const reason = normalizeBlockReason(String(formData.get("reason") ?? ""));
+  const reason = reasonForBlacklistAction(action, String(formData.get("reason") ?? ""));
   if ("error" in reason) return { error: await say(reason.error) };
 
   const allowed = await canManage(actor.id, actor.role, organizationId);

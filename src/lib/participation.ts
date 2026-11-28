@@ -80,6 +80,14 @@ export function readEventForm(
   };
 }
 
+export function canPublishStatus(status: string) {
+  return status === "DRAFT" || status === "CANCELLED";
+}
+
+export function canCancelStatus(status: string) {
+  return status === "DRAFT" || status === "PUBLISHED";
+}
+
 export function publishGaps(event: {
   title: string;
   description: string;

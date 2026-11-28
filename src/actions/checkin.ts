@@ -7,7 +7,7 @@ import { getI18n, localeDate, tReplace } from "@/lib/i18n";
 import { errorText } from "@/lib/error-text";
 import { personName } from "@/lib/person";
 import { isUserBlocked } from "@/lib/blacklist";
-import { syncTicketPasses } from "@/lib/tickets";
+import { rejectsBlockedBuyer, syncTicketPasses } from "@/lib/tickets";
 import { revalidatePath } from "next/cache";
 
 async function say(code: string) {
@@ -66,7 +66,13 @@ export async function checkIn(ticketCode: string, eventId: string) {
   if (registration.event.status === "CANCELLED") return { error: await say("eventCancelled") };
   if (registration.event.endDate && registration.event.endDate < now) return { error: await say("eventEnded") };
   if (registration.event.status !== "PUBLISHED") return { error: await say("registrationClosed") };
-  if (await isUserBlocked(prisma, registration.event.organizationId, registration.userId)) {
+  if (
+    rejectsBlockedBuyer(
+      await isUserBlocked(prisma, registration.event.organizationId, registration.userId),
+      registration.user,
+      pass,
+    )
+  ) {
     return { error: await say("attendeeBlocked") };
   }
   if (registration.status === "CANCELLED") return { error: await say("registrationCancelled") };

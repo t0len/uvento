@@ -4,6 +4,7 @@ import { useTransition, useState } from "react";
 import { publishEvent, cancelEvent, deleteEvent } from "@/actions/events";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n/i18n-provider";
+import { canCancelStatus, canPublishStatus } from "@/lib/participation";
 
 export function EventActions({
   eventId,
@@ -35,7 +36,7 @@ export function EventActions({
         >
           {t.dashboard.edit}
         </Link>
-        {status === "DRAFT" && (
+        {canPublishStatus(status) && (
           <button
             onClick={() => handleAction(publishEvent)}
             disabled={isPending}
@@ -44,7 +45,7 @@ export function EventActions({
             {t.dashboard.publish}
           </button>
         )}
-        {(status === "DRAFT" || status === "PUBLISHED") && (
+        {canCancelStatus(status) && (
           <button
             onClick={() => handleAction(cancelEvent)}
             disabled={isPending}

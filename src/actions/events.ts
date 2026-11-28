@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { canCreateEvent, canEditEvent, canPublishEvent } from "@/lib/permissions";
-import { publishGaps, readEventForm } from "@/lib/participation";
+import { canPublishStatus, publishGaps, readEventForm } from "@/lib/participation";
 import { releaseExpiredReservations } from "@/lib/reservations";
 import { addHoursLocal, combineLocalDateTime, isClock } from "@/lib/format";
 import { getI18n, type Dictionary } from "@/lib/i18n";
@@ -244,7 +244,7 @@ export async function publishEvent(eventId: string) {
     return { error: explain(t, "noPublishRights") };
   }
 
-  if (event.status !== "DRAFT") {
+  if (!canPublishStatus(event.status)) {
     return { error: explain(t, "onlyDraft") };
   }
 
@@ -257,7 +257,9 @@ export async function publishEvent(eventId: string) {
   });
 
   revalidatePath(`/dashboard/events/${eventId}`);
+  revalidatePath("/dashboard/events");
   revalidatePath("/events");
+  revalidatePath(`/events/${event.slug}`);
 }
 
 export async function cancelEvent(eventId: string) {

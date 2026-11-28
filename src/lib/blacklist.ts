@@ -1,7 +1,8 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, RegistrationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { personName } from "@/lib/person";
 import type { BlockHistoryEntry } from "@/lib/block-reason";
+import { isGuestHolder } from "@/lib/tickets";
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -11,6 +12,82 @@ export async function isUserBlocked(db: Db, organizationId: string, userId: stri
     select: { active: true },
   });
   return row?.active === true;
+}
+
+type BlockedRegistration = {
+  id: string;
+  status: RegistrationStatus;
+  quantity: number;
+  event: { price: number };
+  payments: { status: string }[];
+  user: { name: string; lastName: string; phone: string | null };
+  tickets: {
+    id: string;
+    position: number;
+    holderName: string;
+    holderLastName: string;
+    holderPhone: string;
+    checkedInAt: Date | null;
+  }[];
+};
+
+/** Drop only the blocked person's own unpaid tickets. Passes issued to other people stay. */
+async function keepTicketsForOtherPeople(tx: Prisma.TransactionClient, registration: BlockedRegistration) {
+  const active = registration.tickets.filter((ticket) => ticket.position <= registration.quantity);
+  const guests = active.filter((ticket) => isGuestHolder(registration.user, ticket));
+  if (guests.length === 0) return false;
+
+  const paid = registration.payments.some((payment) => payment.status === "COMPLETED");
+  if (paid) {
+    await tx.payment.updateMany({
+      where: { registrationId: registration.id, status: "PENDING" },
+      data: { status: "FAILED", reservedUntil: null },
+    });
+    if (registration.status === "PENDING") {
+      await tx.registration.update({
+        where: { id: registration.id, status: "PENDING" },
+        data: { status: "CONFIRMED", reservedUntil: null },
+      });
+    }
+    return true;
+  }
+
+  const staying = active.filter((ticket) => guests.includes(ticket) || ticket.checkedInAt);
+  const removing = active.filter((ticket) => !staying.includes(ticket));
+  if (removing.length === 0) return true;
+
+  await tx.ticket.deleteMany({ where: { id: { in: removing.map((ticket) => ticket.id) } } });
+  const ordered = [...staying].sort((a, b) => a.position - b.position);
+  for (const ticket of ordered) {
+    await tx.ticket.update({
+      where: { id: ticket.id },
+      data: { position: ticket.position + 10_000 },
+    });
+  }
+  for (let index = 0; index < ordered.length; index += 1) {
+    await tx.ticket.update({
+      where: { id: ordered[index].id },
+      data: { position: index + 1 },
+    });
+  }
+
+  const quantity = ordered.length;
+  await tx.registration.update({
+    where: { id: registration.id },
+    data: { quantity },
+  });
+  const pending = await tx.payment.findMany({
+    where: { registrationId: registration.id, status: "PENDING" },
+    select: { id: true, quantity: true },
+  });
+  for (const payment of pending) {
+    if (payment.quantity <= quantity) continue;
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { quantity, amount: registration.event.price * quantity },
+    });
+  }
+  return true;
 }
 
 export async function cancelActiveRegistrations(
@@ -27,17 +104,35 @@ export async function cancelActiveRegistrations(
     select: {
       id: true,
       status: true,
+      quantity: true,
       eventId: true,
-      event: { select: { slug: true } },
+      event: { select: { slug: true, price: true } },
       payments: { select: { status: true } },
+      user: { select: { name: true, lastName: true, phone: true } },
+      tickets: {
+        select: {
+          id: true,
+          position: true,
+          holderName: true,
+          holderLastName: true,
+          holderPhone: true,
+          checkedInAt: true,
+        },
+      },
     },
   });
   if (registrations.length === 0) return registrations;
 
-  const paid = registrations.filter((registration) =>
+  const kept = new Set<string>();
+  for (const registration of registrations) {
+    if (await keepTicketsForOtherPeople(tx, registration)) kept.add(registration.id);
+  }
+  const rest = registrations.filter((registration) => !kept.has(registration.id));
+
+  const paid = rest.filter((registration) =>
     registration.payments.some((payment) => payment.status === "COMPLETED"),
   );
-  const unpaid = registrations.filter((registration) => !paid.includes(registration));
+  const unpaid = rest.filter((registration) => !paid.includes(registration));
 
   if (paid.length > 0) {
     const paidIds = paid.map((registration) => registration.id);

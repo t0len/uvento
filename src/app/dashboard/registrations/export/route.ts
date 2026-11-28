@@ -3,7 +3,7 @@ import { getI18n } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 import { membershipOrganizations } from "@/lib/organizations";
 import { displayPayment } from "@/lib/payments";
-import { personName } from "@/lib/person";
+import { personStatus, registrationPeople } from "@/lib/registration-people";
 import { filterQuery, registrationWhere } from "@/lib/registration-filters";
 import { workbookFile } from "@/lib/xlsx-file";
 
@@ -29,6 +29,16 @@ export async function GET(request: Request) {
             user: { select: { name: true, lastName: true, phone: true, email: true } },
             event: { select: { title: true } },
             payments: { select: { status: true, createdAt: true } },
+            tickets: {
+              select: {
+                id: true,
+                position: true,
+                holderName: true,
+                holderLastName: true,
+                holderPhone: true,
+                checkedInAt: true,
+              },
+            },
           },
           orderBy: { createdAt: "desc" },
         })
@@ -43,18 +53,23 @@ export async function GET(request: Request) {
     t.dashboard.status,
     t.dashboard.payment,
   ];
-  const rows = registrations.map((reg) => [
-    personName(reg.user),
-    reg.user.phone ?? "",
-    reg.user.email,
+  const rows = registrations.flatMap((reg) =>
+    registrationPeople(reg).map((person) => {
+      const status = personStatus(reg.status, person.checkedIn);
+      return [
+    person.name,
+    person.phone ?? "",
+    person.email ?? "",
     reg.event.title,
     reg.createdAt.toISOString().slice(0, 10),
-    t.status[reg.status as keyof typeof t.status] || reg.status,
+    t.status[status as keyof typeof t.status] || status,
     (() => {
       const payment = displayPayment(reg.payments);
       return payment ? t.payment[payment.status as keyof typeof t.payment] || payment.status : t.payment.none;
     })(),
-  ]);
+      ];
+    }),
+  );
   const file = workbookFile([header, ...rows]);
   const filename = filterQuery(filters).toString() ? "participants-filtered.xlsx" : "participants.xlsx";
 

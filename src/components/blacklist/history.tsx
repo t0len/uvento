@@ -5,7 +5,7 @@ import { blockDocumentUrl } from "@/actions/blacklist";
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { formatEventDate, formatEventTime } from "@/lib/format";
 import { localeDate } from "@/lib/i18n/config";
-import type { BlockHistoryEntry } from "@/lib/block-reason";
+import { visibleBlockReason, type BlockHistoryEntry } from "@/lib/block-reason";
 
 function DocumentButton({ entryId, name }: { entryId: string; name: string }) {
   const { t } = useI18n();
@@ -48,6 +48,7 @@ export function BlockHistory({ entries }: { entries: BlockHistoryEntry[] }) {
       {entries.map((entry) => {
         const at = new Date(entry.createdAt);
         const blocked = entry.action === "BLOCK";
+        const reason = visibleBlockReason(entry.reason);
         return (
           <li key={entry.id} className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -64,7 +65,9 @@ export function BlockHistory({ entries }: { entries: BlockHistoryEntry[] }) {
                 {formatEventTime(at, dateLocale)}
               </time>
             </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-900">{entry.reason}</p>
+            {reason ? (
+              <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-900">{reason}</p>
+            ) : null}
             {entry.actorName ? (
               <p className="mt-2 text-xs text-gray-500">{t.blacklist.by.replaceAll("{name}", entry.actorName)}</p>
             ) : null}
