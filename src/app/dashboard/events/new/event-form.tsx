@@ -66,6 +66,7 @@ export function EventForm({
   );
   const [ticketPrice, setTicketPrice] = useState(String(initial?.price ?? 0));
   const showPrice = participation === "PAID";
+  const needsCapacity = participation !== "OPEN";
   const [startClock, setStartClock] = useState(initial?.startTime ?? "");
   const [endClock, setEndClock] = useState(initial?.endTime ?? "");
   const [clockTried, setClockTried] = useState(false);
@@ -416,12 +417,14 @@ export function EventForm({
           <div>
             <label htmlFor="capacity" className={labelClass}>
               {t.dashboard.formCapacity}
+              {needsCapacity ? " *" : ""}
             </label>
             <input
               id="capacity"
               name="capacity"
               type="number"
-              min={1}
+              min={needsCapacity ? 1 : undefined}
+              required={needsCapacity}
               defaultValue={initial?.capacity ?? ""}
               className={fieldClass}
               style={{ height: 40 }}
@@ -459,7 +462,7 @@ export function EventForm({
         )}
 
         <div>
-          <p className={labelClass}>{t.dashboard.formImage} *</p>
+          <p className={labelClass}>{t.dashboard.formImage}</p>
           <p className="mb-2 text-[#474747]" style={{ fontSize: 13 }}>
             {t.dashboard.formImageTypes}
           </p>

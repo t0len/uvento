@@ -139,8 +139,8 @@ export async function adminCancelEvent(eventId: string) {
     return { error: await say("eventNotFound") };
   }
 
-  if (event.status === "CANCELLED") {
-    return { error: await say("eventAlreadyCancelled") };
+  if (event.status !== "PUBLISHED") {
+    return { error: await say(event.status === "CANCELLED" ? "eventAlreadyCancelled" : "cannotCancelDraft") };
   }
 
   await cancelEventWithTickets(eventId);

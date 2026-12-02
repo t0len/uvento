@@ -66,6 +66,19 @@ export function personStatus(registrationStatus: string, checkedIn: boolean) {
   return registrationStatus;
 }
 
+/** Status column: payment or the organizer cancelling the event. Check-in stays in Attendance. */
+export type ListStatus = "PAID" | "PENDING" | "EVENT_CANCELLED";
+
+export function listStatus(registrationStatus: string, eventStatus: string): ListStatus {
+  if (eventStatus === "CANCELLED") return "EVENT_CANCELLED";
+  if (registrationStatus === "PENDING") return "PENDING";
+  return "PAID";
+}
+
+export function droppedHold(registrationStatus: string, eventStatus: string) {
+  return registrationStatus === "CANCELLED" && eventStatus !== "CANCELLED";
+}
+
 export function registrationListRows<T extends RegistrationLike>(registrations: T[]) {
   return registrations.flatMap((registration) => {
     const people = registrationPeople(registration);

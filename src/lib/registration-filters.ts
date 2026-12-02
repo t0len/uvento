@@ -9,17 +9,31 @@ export type RegistrationFilters = {
   event?: string;
   payment?: string;
   feed?: string;
+  attendance?: string;
 };
 
-export function registrationWhere(organizationIds: string[], filters: RegistrationFilters): Prisma.RegistrationWhereInput {
-  const where: Prisma.RegistrationWhereInput = {
-    event: {
-      organizationId: { in: organizationIds },
-      ...(filters.event ? { id: filters.event } : {}),
-    },
-  };
+export function matchesAttendance(checkedIn: boolean, attendance?: string) {
+  if (attendance === "in") return checkedIn;
+  if (attendance === "out") return !checkedIn;
+  return true;
+}
 
-  if (filters.status && STATUSES.includes(filters.status as RegistrationStatus)) {
+export function registrationWhere(organizationIds: string[], filters: RegistrationFilters): Prisma.RegistrationWhereInput {
+  const event: Prisma.EventWhereInput = {
+    organizationId: { in: organizationIds },
+    ...(filters.event ? { id: filters.event } : {}),
+  };
+  const where: Prisma.RegistrationWhereInput = { event };
+
+  if (filters.status === "EVENT_CANCELLED") {
+    event.status = "CANCELLED";
+  } else if (filters.status === "PENDING") {
+    where.status = "PENDING";
+    event.status = { not: "CANCELLED" };
+  } else if (filters.status === "PAID") {
+    where.status = { in: ["CONFIRMED", "CHECKED_IN"] };
+    event.status = { not: "CANCELLED" };
+  } else if (filters.status && STATUSES.includes(filters.status as RegistrationStatus)) {
     where.status = filters.status as RegistrationStatus;
   }
 
@@ -63,5 +77,6 @@ export function filterQuery(filters: RegistrationFilters) {
   if (filters.event) query.set("event", filters.event);
   if (filters.payment) query.set("payment", filters.payment);
   if (filters.feed) query.set("feed", filters.feed);
+  if (filters.attendance === "in" || filters.attendance === "out") query.set("attendance", filters.attendance);
   return query;
 }

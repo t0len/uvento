@@ -520,7 +520,7 @@ export async function cancelRegistration(registrationId: string) {
 
   const registration = await prisma.registration.findUnique({
     where: { id: registrationId },
-    include: { event: true, payments: { select: { status: true } } },
+    include: { event: true, payments: { select: { status: true, externalId: true } } },
   });
 
   if (!registration) return { error: await say("registrationNotFound") };
@@ -545,6 +545,11 @@ export async function cancelRegistration(registrationId: string) {
     where: { registrationId, status: "PENDING" },
     data: { status: "FAILED" },
   });
+  await Promise.all(
+    registration.payments
+      .filter((payment) => payment.status === "PENDING")
+      .map((payment) => expireOpenCheckout(payment.externalId)),
+  );
 
   revalidateRegistration(registration.event.slug);
   return { success: true };

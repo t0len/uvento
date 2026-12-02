@@ -3,8 +3,8 @@ import { getI18n } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 import { membershipOrganizations } from "@/lib/organizations";
 import { displayPayment } from "@/lib/payments";
-import { personStatus, registrationPeople } from "@/lib/registration-people";
-import { filterQuery, registrationWhere } from "@/lib/registration-filters";
+import { droppedHold, listStatus, registrationPeople } from "@/lib/registration-people";
+import { filterQuery, matchesAttendance, registrationWhere } from "@/lib/registration-filters";
 import { workbookFile } from "@/lib/xlsx-file";
 
 export async function GET(request: Request) {
@@ -16,6 +16,7 @@ export async function GET(request: Request) {
     status: url.searchParams.get("status") ?? undefined,
     event: url.searchParams.get("event") ?? undefined,
     payment: url.searchParams.get("payment") ?? undefined,
+    attendance: url.searchParams.get("attendance") ?? undefined,
   };
 
   const organizations = await membershipOrganizations(user.id);
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
           where: registrationWhere(orgIds, filters),
           include: {
             user: { select: { name: true, lastName: true, phone: true, email: true } },
-            event: { select: { title: true } },
+            event: { select: { title: true, status: true } },
             payments: { select: { status: true, createdAt: true } },
             tickets: {
               select: {
@@ -54,15 +55,19 @@ export async function GET(request: Request) {
     t.dashboard.payment,
   ];
   const rows = registrations.flatMap((reg) =>
-    registrationPeople(reg).map((person) => {
-      const status = personStatus(reg.status, person.checkedIn);
+    registrationPeople(reg)
+      .filter((person) => !droppedHold(reg.status, reg.event.status) && matchesAttendance(person.checkedIn, filters.attendance))
+      .map((person) => {
+      const status = listStatus(reg.status, reg.event.status);
+      const statusText =
+        status === "PAID" ? t.dashboard.paymentReceived : status === "EVENT_CANCELLED" ? t.dashboard.eventCanceled : t.status.PENDING;
       return [
     person.name,
     person.phone ?? "",
     person.email ?? "",
     reg.event.title,
     reg.createdAt.toISOString().slice(0, 10),
-    t.status[status as keyof typeof t.status] || status,
+    statusText,
     (() => {
       const payment = displayPayment(reg.payments);
       return payment ? t.payment[payment.status as keyof typeof t.payment] || payment.status : t.payment.none;

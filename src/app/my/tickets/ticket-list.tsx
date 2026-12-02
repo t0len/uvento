@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { cancelRegistration } from "@/actions/registrations";
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { personName } from "@/lib/person";
 import { QRTicket } from "./qr-ticket";
@@ -26,6 +28,37 @@ export type TicketItem = {
   quantity: number;
   passes: TicketPass[];
 };
+
+function CancelHold({ registrationId }: { registrationId: string }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <span className="inline-flex flex-col">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          setError(null);
+          startTransition(async () => {
+            const result = await cancelRegistration(registrationId);
+            if (result?.error) {
+              setError(result.error);
+              return;
+            }
+            router.refresh();
+          });
+        }}
+        className="text-sm text-red-300 hover:text-red-200 disabled:opacity-50"
+      >
+        {pending ? t.common.loading : t.events.cancelRegistration}
+      </button>
+      {error ? <span className="mt-1 text-xs text-red-300">{error}</span> : null}
+    </span>
+  );
+}
 
 function fill(template: string, values: Record<string, string>) {
   return Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), template);
@@ -82,12 +115,15 @@ export function TicketList({ tickets }: { tickets: TicketItem[] }) {
                 <p className="mt-1 text-sm text-white/55">{ticket.when}</p>
                 <p className="text-sm text-white/55">{ticket.place}</p>
                 {ticket.status === "PENDING" ? (
-                  <Link
-                    href={`/events/${ticket.slug}/pay`}
-                    className="mt-4 inline-flex text-sm font-medium text-[#cfff04] hover:underline"
-                  >
-                    {t.myTickets.paySubmit}
-                  </Link>
+                  <div className="mt-4 flex flex-wrap items-center gap-4">
+                    <Link
+                      href={`/events/${ticket.slug}/pay`}
+                      className="text-sm font-medium text-[#cfff04] hover:underline"
+                    >
+                      {t.myTickets.paySubmit}
+                    </Link>
+                    <CancelHold registrationId={ticket.id} />
+                  </div>
                 ) : null}
                 {showQr ? (
                   <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -6,6 +6,8 @@ import { activeTicketCount } from "@/lib/format";
 import { canCancelStatus, canPublishStatus, publishGaps, readEventForm } from "@/lib/participation";
 import { registrationWhere } from "@/lib/registration-filters";
 import {
+  droppedHold,
+  listStatus,
   personStatus,
   registrationListRows,
   registrationPeople,
@@ -77,6 +79,18 @@ test("an empty holder name stays the buyer's row", () => {
   assert.equal(people[0]?.name, "Aneliya Kidraliyeva");
   assert.equal(people[0]?.buyer, true);
   assert.equal(people[0]?.email, buyer.email);
+});
+
+test("the status column is payment or an organizer cancellation, never check-in", () => {
+  assert.equal(listStatus("CHECKED_IN", "PUBLISHED"), "PAID");
+  assert.equal(listStatus("CONFIRMED", "PUBLISHED"), "PAID");
+  assert.equal(listStatus("PENDING", "PUBLISHED"), "PENDING");
+  assert.equal(listStatus("CONFIRMED", "CANCELLED"), "EVENT_CANCELLED");
+  assert.equal(listStatus("CHECKED_IN", "CANCELLED"), "EVENT_CANCELLED");
+  assert.equal(listStatus("CANCELLED", "CANCELLED"), "EVENT_CANCELLED");
+  assert.equal(droppedHold("CANCELLED", "PUBLISHED"), true);
+  assert.equal(droppedHold("CANCELLED", "CANCELLED"), false);
+  assert.equal(droppedHold("CONFIRMED", "PUBLISHED"), false);
 });
 
 test("a checked-in guest does not change a cancelled or pending order", () => {
@@ -158,13 +172,25 @@ test("a free or open event does not keep a typed ticket price", () => {
     assert.equal(paid.data.price, 2000);
     assert.equal(paid.data.capacity, 50);
   }
+
+  assert.deepEqual(
+    readEventForm(fields({ title: "Workshop", participationType: "FREE", capacity: "" })),
+    { error: "capacityRequired" },
+  );
+  assert.deepEqual(
+    readEventForm(fields({ title: "Workshop", participationType: "PAID", price: "2000", capacity: "0" })),
+    { error: "capacityRequired" },
+  );
+  const openEmpty = readEventForm(fields({ title: "Workshop", participationType: "OPEN", capacity: "" }));
+  assert.ok("data" in openEmpty);
+  if ("data" in openEmpty) assert.equal(openEmpty.data.capacity, null);
 });
 
 test("a cancelled event can be published again, and a published one can be cancelled", () => {
   assert.equal(canPublishStatus("DRAFT"), true);
   assert.equal(canPublishStatus("CANCELLED"), true);
   assert.equal(canPublishStatus("PUBLISHED"), false);
-  assert.equal(canCancelStatus("DRAFT"), true);
+  assert.equal(canCancelStatus("DRAFT"), false);
   assert.equal(canCancelStatus("PUBLISHED"), true);
   assert.equal(canCancelStatus("CANCELLED"), false);
 

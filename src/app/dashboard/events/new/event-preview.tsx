@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { EventCover } from "@/components/events/event-cover";
+import { LandingFrame } from "@/components/layout/landing-frame";
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { categoryLabel } from "@/lib/categories";
 import { formatEventDate, formatEventTime, formatKzt } from "@/lib/format";
@@ -71,107 +72,113 @@ export function EventPreview({
   const meta = [spots, priceNote].filter(Boolean).join(" · ");
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-50">
-      <div className="sticky top-0 z-10 border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-gray-900">{t.dashboard.preview}</p>
-            <p className="truncate text-xs text-gray-500">
-              {published ? t.dashboard.previewNoteLive : t.dashboard.previewNote}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
-          >
-            {t.common.back}
-          </button>
-        </div>
-      </div>
-
-      <div className="mx-auto w-full max-w-5xl px-4 py-8">
-        <div className="grid items-start gap-8 lg:grid-cols-2">
-          <EventCover url={event.cover} label={t.eventDetail.photo} className="aspect-[16/10] w-full rounded-xl" />
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">{event.title}</h1>
-            <div className="mt-4 space-y-2 text-sm text-gray-600">
-              {dateLabel ? (
-                <p>
-                  {dateLabel}
-                  {timeLabel ? (
-                    <>
-                      <span className="mx-2 text-gray-300">·</span>
-                      {timeLabel}
-                    </>
-                  ) : null}
-                </p>
-              ) : null}
-              {event.location ? (
-                <p>
-                  {event.location}
-                  {event.venue ? `, ${event.venue}` : ""}
-                </p>
-              ) : null}
-              {event.organizationName ? (
-                <p>{tReplace(t.eventDetail.organizer, { name: event.organizationName })}</p>
-              ) : null}
+    <div className="uvento-scroll fixed inset-0 z-50 overflow-y-auto">
+      <LandingFrame>
+        <div className="sticky top-0 z-10 border-b border-white/10 bg-[#101111]/90 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-white">{t.dashboard.preview}</p>
+              <p className="truncate text-xs text-white/55">
+                {published ? t.dashboard.previewNoteLive : t.dashboard.previewNote}
+              </p>
             </div>
-            {event.categories.length > 0 ? (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {event.categories.map((category) => (
-                  <span
-                    key={category.slug}
-                    className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600"
-                  >
-                    {categoryLabel(t, category)}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-            {meta ? <p className="mt-4 text-xs text-gray-400">{meta}</p> : null}
-          </div>
-        </div>
-
-        {event.description ? (
-          <section className="mt-10 border-t border-gray-200 pt-6">
-            <h2 className="text-lg font-semibold text-gray-900">{t.eventDetail.about}</h2>
-            <div className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-gray-600">
-              {event.description}
-            </div>
-          </section>
-        ) : null}
-
-        {event.participationType !== "OPEN" ? (
-          <section className="mt-8 max-w-xl">
-            {event.participationType === "FREE" ? (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5">
-                <p className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
-                  {t.common.free}
-                </p>
-                <p className="mt-1.5 text-sm text-emerald-950">{t.eventDetail.freeNote}</p>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-gray-200 bg-white px-4 py-3.5">
-                <p className="text-lg font-semibold tabular-nums text-gray-900">
-                  {formatKzt(event.price, t.common.free, locale)}
-                </p>
-              </div>
-            )}
             <button
               type="button"
-              disabled
-              className={`mt-4 w-full cursor-not-allowed rounded-xl px-6 py-3.5 text-sm font-semibold text-white ${
-                event.participationType === "FREE" ? "bg-emerald-700" : "bg-gray-900"
-              }`}
+              onClick={onClose}
+              className="shrink-0 rounded-lg border border-white/25 px-4 py-2 text-sm font-medium text-white hover:bg-white/10"
             >
-              {event.participationType === "FREE" ? t.eventDetail.bookFree : t.eventDetail.book}
+              {t.common.back}
             </button>
-          </section>
-        ) : (
-          <p className="mt-8 text-sm text-gray-600">{t.events.openEvent}</p>
-        )}
-      </div>
+          </div>
+        </div>
+
+        <div className="mx-auto w-full max-w-5xl px-4 py-8">
+          <div className="grid items-start gap-8 lg:grid-cols-2">
+            <EventCover
+              url={event.cover}
+              label={t.eventDetail.photo}
+              tone="dark"
+              fit={event.cover ? "contain" : "cover"}
+              className={event.cover ? "w-full rounded-xl" : "h-64 w-full rounded-xl"}
+            />
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-white">{event.title || t.dashboard.preview}</h1>
+              <div className="mt-4 space-y-2 text-sm text-white/70">
+                {dateLabel ? (
+                  <p>
+                    {dateLabel}
+                    {timeLabel ? (
+                      <>
+                        <span className="mx-2 text-white/25">·</span>
+                        {timeLabel}
+                      </>
+                    ) : null}
+                  </p>
+                ) : null}
+                {event.location ? (
+                  <p>
+                    {event.location}
+                    {event.venue ? `, ${event.venue}` : ""}
+                  </p>
+                ) : null}
+                {event.organizationName ? (
+                  <p>{tReplace(t.eventDetail.organizer, { name: event.organizationName })}</p>
+                ) : null}
+              </div>
+              {event.categories.length > 0 ? (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {event.categories.map((category) => (
+                    <span
+                      key={category.slug}
+                      className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/80"
+                    >
+                      {categoryLabel(t, category)}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              {meta ? <p className="mt-4 text-xs text-white/45">{meta}</p> : null}
+            </div>
+          </div>
+
+          {event.description ? (
+            <section className="mt-10 border-t border-white/10 pt-6">
+              <h2 className="text-lg font-semibold text-white">{t.eventDetail.about}</h2>
+              <div className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-white/70">
+                {event.description}
+              </div>
+            </section>
+          ) : null}
+
+          {event.participationType !== "OPEN" ? (
+            <section className="mt-8 max-w-xl">
+              <div className="rounded-2xl border border-white/12 bg-[#161717] px-4 py-3.5">
+                {event.participationType === "FREE" ? (
+                  <>
+                    <p className="inline-flex items-center rounded-full bg-[#cfff04] px-2.5 py-0.5 text-xs font-semibold text-black">
+                      {t.common.free}
+                    </p>
+                    <p className="mt-1.5 text-sm text-white/70">{t.eventDetail.freeNote}</p>
+                  </>
+                ) : (
+                  <p className="text-lg font-semibold tabular-nums text-[#cfff04]">
+                    {formatKzt(event.price, t.common.free, locale)}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled
+                className="mt-4 w-full cursor-not-allowed rounded-xl bg-[#cfff04] px-6 py-3.5 text-sm font-semibold text-black"
+              >
+                {event.participationType === "FREE" ? t.eventDetail.bookFree : t.eventDetail.book}
+              </button>
+            </section>
+          ) : (
+            <p className="mt-8 text-sm text-white/70">{t.events.openEvent}</p>
+          )}
+        </div>
+      </LandingFrame>
     </div>
   );
 }

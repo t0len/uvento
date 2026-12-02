@@ -15,39 +15,22 @@ export default async function MySettingsPage() {
         : t.menu.roleStudent;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-white">{t.my.settings}</h1>
-      <p className="mt-1 text-sm text-white/55">{t.my.settingsSub}</p>
-
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
       <div
-        className="mt-8 rounded-xl border border-white/12 bg-[#161717] p-6"
-        style={{ backgroundColor: "#161717" }}
+        className="rounded-xl border border-white/12 bg-[#161717] p-6 sm:p-8"
+        style={{ backgroundColor: "#161717", color: "#ffffff" }}
       >
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#cfff04] text-xl font-bold text-black">
+        <div className="mb-6 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#cfff04] text-xl font-bold text-black">
             {user.name.charAt(0).toUpperCase()}
           </div>
-          <div>
-            <h2 className="text-lg font-semibold text-white">{personName(user)}</h2>
-            <p className="text-sm text-white/55">{user.email}</p>
-          </div>
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-white">{t.my.settings}</h1>
+          <p className="mt-1 text-sm text-white/55">{personName(user)}</p>
+          <span className="mt-3 inline-flex rounded-full border border-[#cfff04]/40 px-3 py-0.5 text-xs font-medium text-[#cfff04]">
+            {roleLabel}
+          </span>
         </div>
-
-        <div className="mt-6 space-y-4 border-t border-white/10 pt-6">
-          <ProfileForm name={user.name} lastName={user.lastName} phone={user.phone} />
-          <div>
-            <label className="text-sm font-medium text-white/55">{t.common.email}</label>
-            <p className="mt-1 text-white">{user.email}</p>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-white/55">{t.common.role}</label>
-            <p className="mt-1">
-              <span className="rounded-full border border-[#cfff04]/40 px-3 py-1 text-sm font-medium text-[#cfff04]">
-                {roleLabel}
-              </span>
-            </p>
-          </div>
-        </div>
+        <ProfileForm name={user.name} lastName={user.lastName} phone={user.phone} email={user.email} />
       </div>
     </div>
   );

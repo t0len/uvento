@@ -76,7 +76,7 @@ export default async function AdminEventsPage() {
                           {t.admin.view}
                         </Link>
                       )}
-                      {event.status !== "CANCELLED" && (
+                      {event.status === "PUBLISHED" && (
                         <CancelEventButton eventId={event.id} />
                       )}
                     </div>

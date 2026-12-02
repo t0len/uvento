@@ -4,14 +4,14 @@ import { prisma } from "@/lib/prisma";
 import { membershipOrganizations } from "@/lib/organizations";
 import { getI18n, tReplace } from "@/lib/i18n";
 import { forgetExpiredReservations } from "@/lib/reservations";
-import { filterQuery, registrationWhere, type RegistrationFilters } from "@/lib/registration-filters";
+import { filterQuery, matchesAttendance, registrationWhere, type RegistrationFilters } from "@/lib/registration-filters";
 import { personName } from "@/lib/person";
-import { personStatus, registrationListRows, registrationTotal } from "@/lib/registration-people";
+import { droppedHold, listStatus, registrationListRows } from "@/lib/registration-people";
 import { BlockAction } from "@/components/blacklist/block-action";
 import { RegistrationToolbar } from "@/components/dashboard/registration-toolbar";
 import { CancelRegistrationButton } from "@/components/dashboard/cancel-registration";
 
-const STATUSES = ["PENDING", "CONFIRMED", "CHECKED_IN", "CANCELLED"] as const;
+const STATUSES = ["PAID", "PENDING", "EVENT_CANCELLED"] as const;
 
 function listHref(filters: RegistrationFilters, patch: Partial<RegistrationFilters>) {
   const next: RegistrationFilters = { ...filters, ...patch };
@@ -25,11 +25,16 @@ function listHref(filters: RegistrationFilters, patch: Partial<RegistrationFilte
 const statusPill = "inline-flex items-center rounded-[10px] px-2.5 text-sm";
 
 function statusTone(status: string) {
-  if (status === "CHECKED_IN") return { backgroundColor: "#dbe7ff", color: "#1d4fbf" };
-  if (status === "CONFIRMED") return { backgroundColor: "#d8f8e5", color: "#2bbc15" };
-  if (status === "CANCELLED") return { backgroundColor: "#f9d9d9", color: "#bc1515" };
+  if (status === "PAID") return { backgroundColor: "#d8f8e5", color: "#2bbc15" };
+  if (status === "EVENT_CANCELLED") return { backgroundColor: "#f9d9d9", color: "#bc1515" };
   if (status === "PENDING") return { backgroundColor: "#fff4d6", color: "#9a6b00" };
   return { backgroundColor: "#f3f3f3", color: "#4d4d4d" };
+}
+
+function statusLabel(t: { dashboard: { paymentReceived: string; eventCanceled: string }; status: { PENDING: string } }, status: string) {
+  if (status === "PAID") return t.dashboard.paymentReceived;
+  if (status === "EVENT_CANCELLED") return t.dashboard.eventCanceled;
+  return t.status.PENDING;
 }
 
 export default async function DashboardRegistrationsPage({
@@ -45,22 +50,13 @@ export default async function DashboardRegistrationsPage({
   const organizations = await membershipOrganizations(user.id);
   const orgIds = organizations.map((org) => org.id);
 
-  const events =
-    orgIds.length > 0
-      ? await prisma.event.findMany({
-          where: { organizationId: { in: orgIds } },
-          select: { id: true, title: true },
-          orderBy: { startDate: "desc" },
-        })
-      : [];
-
   const registrations =
     orgIds.length > 0
       ? await prisma.registration.findMany({
           where: registrationWhere(orgIds, filters),
           include: {
             user: { select: { id: true, name: true, lastName: true, phone: true, email: true } },
-            event: { select: { title: true, organizationId: true } },
+            event: { select: { title: true, organizationId: true, status: true } },
             payments: { select: { status: true, amount: true, createdAt: true } },
             tickets: {
               select: {
@@ -86,11 +82,17 @@ export default async function DashboardRegistrationsPage({
       : [];
   const blockedKeys = new Set(blockedRows.map((row) => `${row.organizationId}:${row.userId}`));
 
-  const rows = registrationListRows(registrations).filter(({ person }) => filters.feed !== "seats" || !person.checkedIn);
-  const total = registrationTotal(rows, filters.status);
-  const filtering = Boolean(filters.q || filters.status || filters.event || filters.payment || filters.feed);
+  const rows = registrationListRows(registrations).filter(
+    ({ registration, person }) =>
+      !droppedHold(registration.status, registration.event.status) &&
+      matchesAttendance(person.checkedIn, filters.attendance),
+  );
+  const total = rows.length;
+  const filtering = Boolean(
+    filters.q || filters.status || filters.event || filters.payment || filters.feed || filters.attendance,
+  );
   const moneyOn = filters.payment === "COMPLETED";
-  const seatsOn = filters.feed === "seats";
+  const eventCanceledOn = filters.status === "EVENT_CANCELLED";
   const chip =
     "uvento-press inline-flex items-center rounded-[20px] border bg-white px-3 text-sm hover:brightness-95";
 
@@ -102,26 +104,22 @@ export default async function DashboardRegistrationsPage({
       </h1>
       <p className="mt-1 text-[#012d6a]" style={{ fontSize: 16 }}>
         {tReplace(t.dashboard.total, { count: total })}
-        <a
-          href={`/dashboard/registrations/export?${filterQuery(filters).toString()}`}
-          download
-          className="ml-4 text-sm underline"
-        >
-          {t.dashboard.exportList}
-        </a>
       </p>
 
       <RegistrationToolbar
         q={filters.q}
         status={filters.status}
-        event={filters.event}
+        attendance={filters.attendance}
         payment={filters.payment}
         feed={filters.feed}
-        events={events}
         searchLabel={t.dashboard.searchAttendees}
         allStatuses={t.dashboard.allStatuses}
-        allEvents={t.dashboard.allEventsFilter}
-        statuses={STATUSES.map((status) => ({ value: status, label: t.status[status] }))}
+        attendanceLabel={t.dashboard.attendance}
+        checkedInLabel={t.dashboard.attended}
+        notCheckedInLabel={t.dashboard.notAttended}
+        exportHref={`/dashboard/registrations/export?${filterQuery(filters).toString()}`}
+        exportLabel={t.dashboard.exportList}
+        statuses={STATUSES.map((status) => ({ value: status, label: statusLabel(t, status) }))}
       />
 
       <div className="mt-4 flex flex-wrap" style={{ gap: 10 }}>
@@ -138,16 +136,16 @@ export default async function DashboardRegistrationsPage({
           {t.dashboard.moneyReceived}
         </Link>
         <Link
-          href={listHref(filters, { feed: seatsOn ? undefined : "seats" })}
+          href={listHref(filters, { status: eventCanceledOn ? undefined : "EVENT_CANCELLED" })}
           className={chip}
           style={{
             height: 34,
             borderColor: "#bc1515",
             color: "#bc1515",
-            background: seatsOn ? "#f9d9d9" : "#fff",
+            background: eventCanceledOn ? "#f9d9d9" : "#fff",
           }}
         >
-          {t.dashboard.seatsFeed}
+          {t.dashboard.eventCanceled}
         </Link>
       </div>
 
@@ -170,9 +168,13 @@ export default async function DashboardRegistrationsPage({
             </thead>
             <tbody>
               {rows.map(({ registration: reg, person, account }) => {
-                const status = personStatus(reg.status, person.checkedIn);
+                const status = listStatus(reg.status, reg.event.status);
                 const blocked = Boolean(account && blockedKeys.has(`${reg.event.organizationId}:${reg.user.id}`));
-                const canCancel = account && (status === "CONFIRMED" || status === "PENDING") && !blocked;
+                const canCancel =
+                  account &&
+                  (reg.status === "CONFIRMED" || reg.status === "PENDING") &&
+                  reg.event.status !== "CANCELLED" &&
+                  !blocked;
                 return (
                   <tr key={person.key} className="border-b border-[#ececec] last:border-b-0">
                     <td className="px-4 py-3 text-black">{person.name}</td>
@@ -188,7 +190,7 @@ export default async function DashboardRegistrationsPage({
                     </td>
                     <td className="px-4 py-3">
                       <span className={statusPill} style={{ height: 28, ...statusTone(status) }}>
-                        {t.status[status as keyof typeof t.status] || status}
+                        {statusLabel(t, status)}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-black" style={{ whiteSpace: "nowrap" }}>

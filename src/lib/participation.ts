@@ -62,6 +62,9 @@ export function readEventForm(
 
   const price = participationType === "PAID" ? (priceParsed.value ?? 0) : 0;
   const capacity = participationType === "OPEN" ? null : capacityParsed.value;
+  if (participationType !== "OPEN" && (capacity == null || capacity < 1)) {
+    return { error: "capacityRequired" };
+  }
 
   return {
     data: {
@@ -85,7 +88,7 @@ export function canPublishStatus(status: string) {
 }
 
 export function canCancelStatus(status: string) {
-  return status === "DRAFT" || status === "PUBLISHED";
+  return status === "PUBLISHED";
 }
 
 export function publishGaps(event: {

@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { canCreateEvent, canEditEvent, canPublishEvent } from "@/lib/permissions";
-import { canPublishStatus, publishGaps, readEventForm } from "@/lib/participation";
+import { canCancelStatus, canPublishStatus, publishGaps, readEventForm } from "@/lib/participation";
 import { releaseExpiredReservations } from "@/lib/reservations";
 import { addHoursLocal, combineLocalDateTime, isClock } from "@/lib/format";
 import { getI18n, type Dictionary } from "@/lib/i18n";
@@ -275,6 +275,10 @@ export async function cancelEvent(eventId: string) {
 
   if (!canEditEvent(user, { organizationId: event.organizationId, members: event.organization.members })) {
     return { error: explain(t, "noRights") };
+  }
+
+  if (!canCancelStatus(event.status)) {
+    return { error: explain(t, event.status === "CANCELLED" ? "eventAlreadyCancelled" : "cannotCancelDraft") };
   }
 
   await cancelEventWithTickets(eventId);
