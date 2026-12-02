@@ -22,7 +22,8 @@ function listHref(filters: RegistrationFilters, patch: Partial<RegistrationFilte
   return query ? `/dashboard/registrations?${query}` : "/dashboard/registrations";
 }
 
-const statusPill = "inline-flex items-center rounded-[10px] px-2.5 text-sm";
+const statusPill =
+  "inline-flex items-center justify-center whitespace-nowrap rounded-[10px] px-2.5 py-1 text-sm font-semibold leading-none";
 
 function statusTone(status: string) {
   if (status === "PAID") return { backgroundColor: "#d8f8e5", color: "#2bbc15" };
@@ -128,9 +129,12 @@ export default async function DashboardRegistrationsPage({
           className={chip}
           style={{
             height: 34,
+            padding: "0 14px",
+            whiteSpace: "nowrap",
             borderColor: "#2bbc15",
-            color: "#2dbc15",
-            background: moneyOn ? "#d8f8e5" : "#fff",
+            color: moneyOn ? "#042b08" : "#2bbc15",
+            background: moneyOn ? "#2bbc15" : "#fff",
+            fontWeight: moneyOn ? 700 : 500,
           }}
         >
           {t.dashboard.moneyReceived}
@@ -140,9 +144,12 @@ export default async function DashboardRegistrationsPage({
           className={chip}
           style={{
             height: 34,
+            padding: "0 14px",
+            whiteSpace: "nowrap",
             borderColor: "#bc1515",
-            color: "#bc1515",
-            background: eventCanceledOn ? "#f9d9d9" : "#fff",
+            color: eventCanceledOn ? "#ffffff" : "#bc1515",
+            background: eventCanceledOn ? "#bc1515" : "#fff",
+            fontWeight: eventCanceledOn ? 700 : 500,
           }}
         >
           {t.dashboard.eventCanceled}
@@ -189,7 +196,7 @@ export default async function DashboardRegistrationsPage({
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={statusPill} style={{ height: 28, ...statusTone(status) }}>
+                      <span className={statusPill} style={statusTone(status)}>
                         {statusLabel(t, status)}
                       </span>
                     </td>

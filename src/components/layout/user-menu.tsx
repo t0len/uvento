@@ -57,6 +57,7 @@ export function UserMenu({
       : role === "ORGANIZER"
         ? t.menu.roleOrganizer
         : t.menu.roleStudent;
+  const dark = appearance === "lime" || appearance === "ink";
 
   return (
     <div ref={ref} className="relative">
@@ -80,20 +81,25 @@ export function UserMenu({
 
       {open && (
         <div
-          className={`absolute z-50 w-56 rounded-xl border border-gray-200 bg-white py-1 shadow-lg ${
-            menuPlacement === "up" ? "bottom-full left-0 mb-2" : "right-0 mt-2"
-          }`}
+          className={`absolute z-50 w-56 rounded-xl border py-1 shadow-lg ${
+            dark ? "border-white/12 bg-[#161717] text-white" : "border-gray-200 bg-white"
+          } ${menuPlacement === "up" ? "bottom-full left-0 mb-2" : "right-0 mt-2"}`}
+          style={dark ? { backgroundColor: "#161717", color: "#ffffff" } : undefined}
         >
-          <div className="border-b border-gray-100 px-4 py-3">
-            <p className="text-sm font-medium text-gray-900">{name}</p>
-            <p className="text-xs text-gray-500">{email}</p>
+          <div className={`border-b px-4 py-3 ${dark ? "border-white/10" : "border-gray-100"}`}>
+            <p className={`text-sm font-medium ${dark ? "text-white" : "text-gray-900"}`}>{name}</p>
+            <p className={`text-xs ${dark ? "text-white/55" : "text-gray-500"}`}>{email}</p>
             <span
               className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${
                 role === "ADMIN"
-                  ? "bg-red-100 text-red-700"
-                  : role === "ORGANIZER"
-                    ? "bg-amber-100 text-amber-800"
-                    : "bg-gray-100 text-gray-600"
+                  ? dark
+                    ? "bg-red-500/15 text-red-300"
+                    : "bg-red-100 text-red-700"
+                  : dark
+                    ? "border border-[#cfff04]/40 text-[#cfff04]"
+                    : role === "ORGANIZER"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-gray-100 text-gray-600"
               }`}
             >
               {roleLabel}
@@ -102,8 +108,8 @@ export function UserMenu({
 
           {role === "STUDENT" && (
             <div className="px-1 py-1">
-              <MenuLink href="/my/tickets" onClick={() => setOpen(false)} label={t.menu.myTickets} />
-              <MenuLink href="/my/settings" onClick={() => setOpen(false)} label={t.menu.settings} />
+              <MenuLink href="/my/tickets" onClick={() => setOpen(false)} label={t.menu.myTickets} dark={dark} />
+              <MenuLink href="/my/settings" onClick={() => setOpen(false)} label={t.menu.settings} dark={dark} />
             </div>
           )}
 
@@ -114,8 +120,9 @@ export function UserMenu({
                 onClick={() => setOpen(false)}
                 label={t.menu.organizerDashboard}
                 highlight
+                dark={dark}
               />
-              <MenuLink href="/my/settings" onClick={() => setOpen(false)} label={t.menu.settings} />
+              <MenuLink href="/my/settings" onClick={() => setOpen(false)} label={t.menu.settings} dark={dark} />
             </div>
           )}
 
@@ -126,13 +133,14 @@ export function UserMenu({
                 onClick={() => setOpen(false)}
                 label={t.menu.adminPanel}
                 highlight
+                dark={dark}
               />
-              <MenuLink href="/my/settings" onClick={() => setOpen(false)} label={t.menu.settings} />
+              <MenuLink href="/my/settings" onClick={() => setOpen(false)} label={t.menu.settings} dark={dark} />
             </div>
           )}
 
-          <div className="border-t border-gray-100 p-1">
-            <SignOutButton />
+          <div className={`border-t p-1 ${dark ? "border-white/10" : "border-gray-100"}`}>
+            <SignOutButton tone={dark ? "dark" : "light"} />
           </div>
         </div>
       )}
@@ -145,18 +153,26 @@ function MenuLink({
   label,
   onClick,
   highlight,
+  dark,
 }: {
   href: string;
   label: string;
   onClick: () => void;
   highlight?: boolean;
+  dark?: boolean;
 }) {
   return (
     <Link
       href={href}
       onClick={onClick}
-      className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-gray-50 active:bg-gray-100 ${
-        highlight ? "font-medium text-gray-900" : "text-gray-700"
+      className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
+        dark
+          ? highlight
+            ? "font-medium text-white hover:bg-white/10"
+            : "text-white/80 hover:bg-white/10"
+          : highlight
+            ? "font-medium text-gray-900 hover:bg-gray-50"
+            : "text-gray-700 hover:bg-gray-50 active:bg-gray-100"
       }`}
     >
       {label}
