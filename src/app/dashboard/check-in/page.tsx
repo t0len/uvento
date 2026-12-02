@@ -25,8 +25,8 @@ export default async function DashboardCheckInPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900">{t.dashboard.checkInTitle}</h1>
-      <p className="mt-1 text-sm text-gray-500">{t.dashboard.checkInHint}</p>
+      <h1 className="text-2xl font-bold" style={{ color: "#012d6a" }}>{t.dashboard.checkInTitle}</h1>
+      <p className="mt-1 text-sm" style={{ color: "#575454" }}>{t.dashboard.checkInHint}</p>
       <div className="mt-8">
         {events.length === 0 ? (
           <p className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{t.dashboard.checkInNoEvents}</p>

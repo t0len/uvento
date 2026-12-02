@@ -6,9 +6,11 @@ import { usePathname } from "next/navigation";
 export function SectionNav({
   links,
   className = "md:hidden",
+  tone = "light",
 }: {
   links: { href: string; label: string }[];
   className?: string;
+  tone?: "light" | "dark";
 }) {
   const pathname = usePathname();
 
@@ -24,7 +26,13 @@ export function SectionNav({
             key={link.href}
             href={link.href}
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${
-              active ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700"
+              tone === "dark"
+                ? active
+                  ? "bg-[#cfff04] text-black"
+                  : "bg-white/10 text-white/80"
+                : active
+                  ? "bg-gray-900 text-white"
+                  : "bg-gray-100 text-gray-700"
             }`}
           >
             {link.label}

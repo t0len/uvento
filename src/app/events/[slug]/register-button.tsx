@@ -97,9 +97,8 @@ export function RegisterButton({
   const totalLabel = formatKzt(price * (showStepper ? quantity : booked ? owned : quantity), t.common.free, locale);
   const canAdd = showStepper && (max == null || quantity < max);
   const canRemove = showStepper && quantity > 1;
-  const ctaClass = freeEvent
-    ? "rounded-xl bg-emerald-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none disabled:active:scale-100"
-    : "rounded-xl bg-gray-900 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800 active:scale-[0.98] active:bg-gray-950 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none disabled:active:scale-100";
+  const ctaClass =
+    "rounded-xl bg-[#cfff04] px-6 py-3.5 text-sm font-semibold text-black transition hover:brightness-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:active:scale-100";
 
   function rememberQuantity(next: number) {
     const clamped = clampCount(next, max);
@@ -196,23 +195,23 @@ export function RegisterButton({
   }
 
   const stepper = showStepper ? (
-    <div className="flex items-center rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div className="flex items-center rounded-xl border border-white/15 bg-[#1a1b1b]">
       <button
         type="button"
         aria-label={t.eventDetail.removeTicket}
         disabled={!canRemove}
         onClick={() => rememberQuantity(quantity - 1)}
-        className="px-3.5 py-2.5 text-base leading-none text-gray-800 transition hover:bg-gray-50 active:scale-95 active:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent disabled:active:scale-100"
+        className="px-3.5 py-2.5 text-base leading-none text-white transition hover:bg-white/10 active:scale-95 disabled:cursor-not-allowed disabled:text-white/25 disabled:hover:bg-transparent disabled:active:scale-100"
       >
         −
       </button>
-      <span className="min-w-8 text-center text-sm font-semibold tabular-nums text-gray-900">{quantity}</span>
+      <span className="min-w-8 text-center text-sm font-semibold tabular-nums text-white">{quantity}</span>
       <button
         type="button"
         aria-label={t.eventDetail.addTicket}
         disabled={!canAdd}
         onClick={() => rememberQuantity(quantity + 1)}
-        className="px-3.5 py-2.5 text-base leading-none text-gray-900 transition hover:bg-gray-50 active:scale-95 active:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent disabled:active:scale-100"
+        className="px-3.5 py-2.5 text-base leading-none text-white transition hover:bg-white/10 active:scale-95 disabled:cursor-not-allowed disabled:text-white/25 disabled:hover:bg-transparent disabled:active:scale-100"
       >
         +
       </button>
@@ -221,31 +220,25 @@ export function RegisterButton({
 
   const ticketRow = (
     <div
-      className={
-        freeEvent
-          ? "rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5"
-          : "rounded-2xl border border-gray-200 bg-white px-4 py-3.5"
-      }
+      className="rounded-2xl border border-white/12 bg-[#161717] px-4 py-3.5"
     >
       <div className="flex items-center justify-between gap-4">
         <div>
           {freeEvent ? (
             <>
-              <p className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+              <p className="inline-flex items-center rounded-full bg-[#cfff04] px-2.5 py-0.5 text-xs font-semibold text-black">
                 {t.common.free}
               </p>
-              <p className="mt-1.5 text-sm text-emerald-950">{t.eventDetail.freeNote}</p>
+              <p className="mt-1.5 text-sm text-white/70">{t.eventDetail.freeNote}</p>
             </>
           ) : (
-            <p className="text-lg font-semibold tabular-nums text-gray-900">{totalLabel}</p>
+            <p className="text-lg font-semibold tabular-nums text-[#cfff04]">{totalLabel}</p>
           )}
           {booked && owned > 0 && !showStepper ? (
-            <p className={`text-xs ${freeEvent ? "mt-1 text-emerald-800/70" : "text-gray-400"}`}>
-              {countTickets(owned, locale)}
-            </p>
+            <p className="mt-1 text-xs text-white/45">{countTickets(owned, locale)}</p>
           ) : null}
           {!freeEvent && price > 0 && showStepper && quantity > 1 ? (
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-white/45">
               {formatKzt(price, t.common.free, locale)} × {quantity}
             </p>
           ) : null}
@@ -258,7 +251,7 @@ export function RegisterButton({
   let action: ReactNode;
 
   if (participationType === "OPEN") {
-    action = <p className="mt-4 text-sm text-gray-600">{t.events.openEvent}</p>;
+    action = <p className="mt-4 text-sm text-white/70">{t.events.openEvent}</p>;
   } else if (!isLoggedIn) {
     action = (
       <Link
@@ -272,7 +265,7 @@ export function RegisterButton({
     action = (
       <button
         disabled
-        className="mt-4 w-full cursor-not-allowed rounded-lg bg-gray-300 px-6 py-3 text-sm font-medium text-gray-500"
+        className="mt-4 w-full cursor-not-allowed rounded-lg bg-white/10 px-6 py-3 text-sm font-medium text-white/40"
       >
         {isCancelled ? t.status.CANCELLED : t.status.COMPLETED}
       </button>
@@ -315,7 +308,7 @@ export function RegisterButton({
               });
             }}
             disabled={isPending}
-            className="text-sm text-red-600 hover:text-red-800 disabled:opacity-50"
+            className="text-sm text-red-300 hover:text-red-200 disabled:opacity-50"
           >
             {t.events.cancelRegistration}
           </button>
@@ -325,7 +318,7 @@ export function RegisterButton({
   } else if (booked) {
     action = (
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+        <span className="inline-flex items-center rounded-lg border border-[#cfff04]/40 bg-[#cfff04]/10 px-4 py-3 text-sm font-medium text-[#cfff04]">
           {status === "PENDING" || pendingPayment
             ? t.events.pendingPayment
             : status === "CHECKED_IN"
@@ -347,7 +340,7 @@ export function RegisterButton({
               });
             }}
             disabled={isPending}
-            className="text-sm text-red-600 hover:text-red-800 disabled:opacity-50"
+            className="text-sm text-red-300 hover:text-red-200 disabled:opacity-50"
           >
             {t.events.cancelRegistration}
           </button>
@@ -389,7 +382,7 @@ export function RegisterButton({
       {(status === "PENDING" || pendingPayment) && currentRegistrationId && !editingUnpaid ? (
         <Link
           href={`/events/${slug}/pay`}
-          className="mt-4 inline-flex text-sm font-medium text-gray-900 underline"
+          className="mt-4 inline-flex text-sm font-medium text-[#cfff04] underline"
         >
           {t.myTickets.paySubmit}
         </Link>

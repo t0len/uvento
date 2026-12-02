@@ -215,9 +215,9 @@ export function EventCatalog({
   }, [selected]);
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8">
+    <main className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">{labels.title}</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-white">{labels.title}</h1>
         <form
           className="flex w-full items-center gap-2 sm:w-auto"
           onSubmit={(event) => event.preventDefault()}
@@ -233,11 +233,11 @@ export function EventCatalog({
               writeUrl({ q: value, category, date: selected, page: 1 });
             }}
             placeholder={labels.searchPlaceholder}
-            className="min-w-0 flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm outline-none focus:border-gray-500 sm:w-64 sm:flex-none"
+            className="uvento-ink min-w-0 flex-1 rounded-lg border border-white/15 px-4 py-2 text-sm outline-none focus:border-[#cfff04] sm:w-64 sm:flex-none"
           />
           <button
             type="submit"
-            className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+            className="rounded-lg bg-[#cfff04] px-4 py-2 text-sm font-medium text-black hover:brightness-95"
           >
             {labels.search}
           </button>
@@ -250,8 +250,8 @@ export function EventCatalog({
           onClick={() => selectCategory("")}
           className={`rounded-full border px-3 py-1 text-sm ${
             !category
-              ? "border-gray-900 bg-gray-900 text-white"
-              : "border-gray-300 text-gray-600 hover:bg-gray-100"
+              ? "border-[#cfff04] bg-[#cfff04] text-black"
+              : "border-white/20 bg-[#1a1b1b] text-white/70 hover:bg-[#242525]"
           }`}
         >
           {labels.allCategories}
@@ -263,8 +263,8 @@ export function EventCatalog({
             onClick={() => selectCategory(cat.slug)}
             className={`rounded-full border px-3 py-1 text-sm active:scale-[0.98] ${
               category === cat.slug
-                ? "border-gray-900 bg-gray-900 text-white"
-                : "border-gray-300 text-gray-600 hover:bg-gray-100 active:bg-gray-200"
+                ? "border-[#cfff04] bg-[#cfff04] text-black"
+                : "border-white/20 bg-[#1a1b1b] text-white/70 hover:bg-[#242525] active:bg-white/15"
             }`}
           >
             {cat.label}
@@ -278,10 +278,10 @@ export function EventCatalog({
             type="button"
             aria-pressed={!selected}
             onClick={() => selectDay("")}
-            className={`mb-3 inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium ${
+            className={`inline-flex h-14 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium ${
               !selected
-                ? "border-gray-900 bg-gray-900 text-white"
-                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                ? "border-[#cfff04] bg-[#cfff04] text-black"
+                : "border-white/20 bg-[#1a1b1b] text-white/80 hover:bg-white/10"
             }`}
           >
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -289,24 +289,14 @@ export function EventCatalog({
             </svg>
             {labels.allDates}
           </button>
-          {selected ? (
-            <button
-              type="button"
-              onClick={() => selectDay("")}
-              className="mb-3 inline-flex shrink-0 items-center gap-2 rounded-full bg-gray-900 px-4 py-2 text-sm font-medium text-white"
-            >
-              {dayLabel(selected, locale, { day: "numeric", month: "long" })}
-              <span aria-hidden="true">×</span>
-            </button>
-          ) : null}
-          <div ref={stripRef} className="flex min-w-0 flex-1 gap-5 overflow-x-auto pb-1 [scrollbar-width:thin]">
+          <div ref={stripRef} className="uvento-scroll flex min-w-0 flex-1 gap-5 overflow-x-auto pb-1">
             {months.map((month) => {
               const days = month.days.filter((item) => item.busy);
               if (days.length === 0) return null;
               return (
                 <div key={month.key} className="shrink-0">
-                  <p className="mb-2 text-sm font-semibold text-gray-900">{month.label}</p>
-                  <div className="flex gap-1.5">
+                  <p className="mb-2.5 text-[13px] font-medium tracking-wide text-white">{month.label}</p>
+                  <div className="flex gap-2">
                     {days.map((item) => {
                       const active = selected === item.date;
                       const fullDate = dayLabel(item.date, locale, {
@@ -322,16 +312,16 @@ export function EventCatalog({
                           aria-pressed={active}
                           aria-label={fullDate}
                           onClick={() => selectDay(item.date)}
-                          className={`flex min-w-12 flex-col items-center rounded-2xl px-2 py-2 transition active:scale-95 ${
+                          className={`flex h-14 w-12 flex-col items-center justify-center rounded-2xl border transition active:scale-95 ${
                             active
-                              ? "bg-gray-900 text-white shadow-md"
-                              : "bg-white text-gray-900 ring-1 ring-gray-200 hover:bg-gray-50"
+                              ? "border-[#cfff04] bg-[#cfff04] text-black"
+                              : "border-[#cfff04]/45 bg-[#141516] text-[#cfff04] hover:border-[#cfff04] hover:bg-[#cfff04]/10"
                           }`}
                         >
-                          <span className={`text-[11px] ${active ? "text-white/70" : "text-gray-400"}`}>
+                          <span className={`text-[10px] font-medium leading-none ${active ? "text-black/55" : "text-white/50"}`}>
                             {item.weekday}
                           </span>
-                          <span className="text-base font-semibold leading-tight">{item.number}</span>
+                          <span className="mt-1 text-[17px] font-semibold leading-none tabular-nums">{item.number}</span>
                         </button>
                       );
                     })}
@@ -345,7 +335,7 @@ export function EventCatalog({
 
       {visible.length === 0 ? (
         <div className="py-16 text-center">
-          <p className="text-gray-500">
+          <p className="text-white/50">
             {events.length === 0 ? labels.noUpcoming : labels.noResults}
           </p>
         </div>
@@ -357,19 +347,27 @@ export function EventCatalog({
               <Link
                 key={event.id}
                 href={`/events/${event.slug}`}
-                className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow hover:shadow-md"
+                className="group overflow-hidden rounded-xl border border-white/12 bg-[#161717] text-white transition-colors hover:border-[#cfff04]/50"
+                style={{ backgroundColor: "#161717", color: "#ffffff" }}
               >
-                <EventCover url={event.coverImageUrl} label={labels.photo} className="h-44 w-full" />
-                <div className="p-4">
-                  <h3 className="font-semibold text-gray-900">{event.title}</h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#1a1c1c]">
+                  <EventCover
+                    url={event.coverImageUrl}
+                    label={labels.photo}
+                    tone="dark"
+                    className="absolute inset-0 h-full w-full"
+                  />
+                </div>
+                <div className="bg-[#161717] p-4">
+                  <h3 className="text-[17px] font-semibold tracking-tight text-white">{event.title}</h3>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-white/75">
                     <span suppressHydrationWarning>
                       {formatEventDate(start, locale)}
                       {start ? ` · ${formatEventTime(start, locale)}` : ""}
                     </span>
                     <span>{event.location}</span>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-sm text-gray-500">
+                  <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-white/60">
                     {event.shortDescription || event.description.slice(0, 120)}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -377,12 +375,12 @@ export function EventCatalog({
                       {event.categories.slice(0, 2).map((item) => (
                         <span
                           key={item.slug}
-                          className="rounded-full border border-gray-200 px-3 py-1 text-xs text-gray-600"
+                          className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/80"
                         >
                           {item.label}
                         </span>
                       ))}
-                      <span className="rounded-full border border-gray-900 px-3 py-1 text-xs font-medium text-gray-900">
+                      <span className="rounded-full border border-[#cfff04] px-3 py-1 text-xs font-medium text-[#cfff04]">
                         {event.participationType === "OPEN"
                           ? labels.kindOpen
                           : event.participationType === "FREE"
@@ -392,12 +390,12 @@ export function EventCatalog({
                     </div>
                     <div className="flex items-center gap-3">
                       {event.spotsLeft != null ? (
-                        <span className="text-xs text-gray-400">
+                        <span className="text-xs text-white/40">
                           {event.spotsLeft} {labels.spots}
                         </span>
                       ) : null}
                       {event.participationType === "PAID" ? (
-                        <span className="text-sm font-medium text-gray-900">
+                        <span className="text-sm font-semibold text-[#cfff04]">
                           {formatKzt(event.price, labels.free, locale)}
                         </span>
                       ) : null}
@@ -420,14 +418,14 @@ export function EventCatalog({
                 setPage(next);
                 writeUrl({ q: draft, category, date: selected, page: next });
               }}
-              className="text-sm font-medium text-gray-700 hover:text-gray-900"
+              className="text-sm font-medium text-white/70 hover:text-white"
             >
               {labels.prev}
             </button>
           ) : (
-            <span className="text-sm text-gray-300">{labels.prev}</span>
+            <span className="text-sm text-white/25">{labels.prev}</span>
           )}
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-white/50">
             {labels.page.replaceAll("{page}", String(safePage)).replaceAll("{pages}", String(pages))}
           </span>
           {safePage < pages ? (
@@ -438,12 +436,12 @@ export function EventCatalog({
                 setPage(next);
                 writeUrl({ q: draft, category, date: selected, page: next });
               }}
-              className="text-sm font-medium text-gray-700 hover:text-gray-900"
+              className="text-sm font-medium text-white/70 hover:text-white"
             >
               {labels.next}
             </button>
           ) : (
-            <span className="text-sm text-gray-300">{labels.next}</span>
+            <span className="text-sm text-white/25">{labels.next}</span>
           )}
         </div>
       )}

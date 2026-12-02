@@ -100,7 +100,6 @@ export function publishGaps(event: {
 }) {
   const gaps: string[] = [];
   if (event.title.trim().length < 3) gaps.push("titleShort");
-  if (event.description.trim().length < 10) gaps.push("descriptionShort");
   if (event.location.trim().length < 2) gaps.push("locationRequired");
   if (!event.startDate) gaps.push("startRequired");
   if (!event.endDate) gaps.push("endRequired");

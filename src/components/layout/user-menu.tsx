@@ -5,14 +5,30 @@ import Link from "next/link";
 import { SignOutButton } from "./sign-out-button";
 import { useI18n } from "@/components/i18n/i18n-provider";
 
+function circleClass(appearance: "default" | "lime" | "ink") {
+  if (appearance === "lime") {
+    return "h-10 w-10 bg-[#cfff04] text-base font-normal text-black";
+  }
+  if (appearance === "ink") {
+    return "h-9 w-9 shrink-0 bg-black text-base font-medium text-white sm:h-10 sm:w-10";
+  }
+  return "h-9 w-9 bg-gray-900 text-sm font-medium text-white hover:bg-gray-700";
+}
+
 export function UserMenu({
   name,
   email,
   role,
+  appearance = "default",
+  label,
+  menuPlacement = "down",
 }: {
   name: string;
   email: string;
   role: string;
+  appearance?: "default" | "lime" | "ink";
+  label?: string;
+  menuPlacement?: "down" | "up";
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -46,13 +62,28 @@ export function UserMenu({
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-900 text-sm font-medium text-white transition-colors hover:bg-gray-700 active:scale-95 active:bg-gray-800"
+        className={
+          label
+            ? "flex items-center gap-3 text-left"
+            : `flex items-center justify-center rounded-full transition-colors active:scale-95 ${circleClass(appearance)}`
+        }
       >
-        {initials}
+        {label ? (
+          <span className={`flex items-center justify-center rounded-full ${circleClass(appearance)}`}>
+            {initials}
+          </span>
+        ) : (
+          initials
+        )}
+        {label ? <span className="truncate text-base font-semibold text-white">{label}</span> : null}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-56 rounded-xl border border-gray-200 bg-white py-1 shadow-lg z-50">
+        <div
+          className={`absolute z-50 w-56 rounded-xl border border-gray-200 bg-white py-1 shadow-lg ${
+            menuPlacement === "up" ? "bottom-full left-0 mb-2" : "right-0 mt-2"
+          }`}
+        >
           <div className="border-b border-gray-100 px-4 py-3">
             <p className="text-sm font-medium text-gray-900">{name}</p>
             <p className="text-xs text-gray-500">{email}</p>

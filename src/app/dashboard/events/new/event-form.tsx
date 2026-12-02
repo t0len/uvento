@@ -10,10 +10,13 @@ import { EventPreview, type EventPreviewData } from "./event-preview";
 
 type Category = { id: string; name: string; slug: string };
 
-function digitsClock(raw: string) {
-  const digits = raw.replace(/\D/g, "").slice(0, 4);
-  if (digits.length <= 2) return digits;
-  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+function clockValue(raw: string) {
+  const match = /^(\d{2}):(\d{2})/.exec(raw);
+  if (!match) return "";
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return "";
+  return `${match[1]}:${match[2]}`;
 }
 
 function clockProblem(value: string) {
@@ -70,7 +73,8 @@ export function EventForm({
   const [guestView, setGuestView] = useState<EventPreviewData | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
-  const steps = [t.dashboard.stepBasics, t.dashboard.stepPlace, t.dashboard.stepTickets, t.dashboard.stepCover];
+  const [picked, setPicked] = useState<string[]>(initial?.categoryIds ?? []);
+  const steps = [t.dashboard.stepBasics, t.dashboard.stepPlace, t.dashboard.stepTickets];
   const startProblem = clockProblem(startClock);
   const endProblem = clockProblem(endClock);
   const showStartClock = startProblem === "invalid" || (clockTried && Boolean(startProblem));
@@ -84,7 +88,8 @@ export function EventForm({
     null
   );
 
-  function goNext() {
+  function goNext(event: React.MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
     if (step === 0 && (startProblem || endProblem)) {
       setClockTried(true);
       return;
@@ -166,8 +171,23 @@ export function EventForm({
     }
   }
 
+  const fieldClass =
+    "w-full rounded-[10px] border border-[#4d4d4d] bg-white px-4 text-sm text-black outline-none placeholder:text-[#a3a3a3] focus:border-black";
+  const labelClass = "mb-2 block text-sm text-[#474747]";
+  const nextButton =
+    "uvento-press inline-flex items-center justify-center rounded-[5px] bg-[#cfff04] px-5 text-sm text-black hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50";
+  const draftButton =
+    "uvento-press inline-flex items-center justify-center rounded-[5px] border border-[#012d6a] bg-white px-5 text-sm text-[#012d6a] hover:bg-[#f7f7f7] disabled:cursor-not-allowed disabled:opacity-50";
+  const backButton =
+    "uvento-press inline-flex items-center justify-center rounded-[5px] border border-[#b7b7b7] bg-white px-5 text-sm text-black hover:bg-[#f7f7f7]";
+  const pillOn =
+    "uvento-pill inline-flex cursor-pointer items-center rounded-[20px] border border-black bg-[#cfff04] px-4 text-sm font-bold text-black";
+  const pillOff =
+    "uvento-pill inline-flex cursor-pointer items-center rounded-[20px] border border-[#4d4d4d] bg-white px-4 text-sm font-normal text-[#474747]";
+
   return (
-    <form ref={formRef} action={formAction} className="relative space-y-6">
+    <form ref={formRef} action={formAction} className="relative">
+      <style>{".uvento-pill,.uvento-press{transition:transform .16s ease,background-color .16s ease,border-color .16s ease,color .16s ease}.uvento-pill:active,.uvento-press:active:not(:disabled){transform:scale(.94)}"}</style>
       {isPending && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-white/90">
           <span className="h-8 w-8 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900" />
@@ -176,42 +196,24 @@ export function EventForm({
           </p>
         </div>
       )}
-      <ol className="grid grid-cols-4 gap-2">
-        {steps.map((label, index) => {
-          const current = index === step;
-          const done = index < step;
-          return (
-            <li key={label}>
-              <button
-                type="button"
-                disabled={index > step}
-                onClick={() => {
-                  if (index < step) setStep(index);
-                }}
-                className="flex w-full flex-col items-center gap-1 disabled:cursor-default"
-              >
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
-                    current || done ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-400"
-                  }`}
-                >
-                  {index + 1}
-                </span>
-                <span className={`text-center text-[11px] leading-tight sm:text-xs ${current ? "font-medium text-gray-900" : "text-gray-500"}`}>
-                  {label}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="flex items-center" style={{ gap: 10 }}>
+        <span
+          className="flex shrink-0 items-center justify-center rounded-full bg-[#cfff04] font-medium text-black"
+          style={{ width: 34, height: 34, fontSize: 16 }}
+        >
+          {step + 1}
+        </span>
+        <span className="font-semibold text-black" style={{ fontSize: 16 }}>
+          {steps[step]}
+        </span>
+      </div>
       {state?.error && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.error}</div>
+        <div className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{state.error}</div>
       )}
 
       {organizations.length > 1 ? (
-        <div>
-          <label htmlFor="organizationId" className="block text-sm font-medium text-gray-700">
+        <div className="mt-6">
+          <label htmlFor="organizationId" className={labelClass}>
             {t.dashboard.formOrganization}
           </label>
           <select
@@ -219,7 +221,8 @@ export function EventForm({
             name="organizationId"
             required
             defaultValue={organizations[0]?.id}
-            className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
+            className={fieldClass}
+            style={{ height: 40 }}
           >
             {organizations.map((org) => (
               <option key={org.id} value={org.id}>
@@ -232,10 +235,11 @@ export function EventForm({
         <input type="hidden" name="organizationId" value={organizations[0].id} />
       ) : null}
       {initial?.updatedAt ? <input type="hidden" name="updatedAt" value={initial.updatedAt} /> : null}
+      <input type="hidden" name="endDate" defaultValue={initial?.endDate || ""} />
 
-      <div data-step="0" className={step === 0 ? "space-y-6" : "hidden"}>
+      <div data-step="0" className={step === 0 ? "mt-5 space-y-4" : "hidden"}>
         <div>
-          <label htmlFor="title" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="title" className={labelClass}>
             {t.dashboard.formTitle}
           </label>
           <input
@@ -243,309 +247,302 @@ export function EventForm({
             name="title"
             type="text"
             required
-            className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
+            className={fieldClass}
+            style={{ height: 40 }}
             defaultValue={initial?.title}
             placeholder={t.dashboard.phTitle}
           />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="date" className={labelClass}>
+            {t.dashboard.formDate} *
+          </label>
+          <input
+            id="date"
+            name="date"
+            type="date"
+            required
+            defaultValue={initial?.date}
+            className={fieldClass}
+            style={{ height: 40 }}
+          />
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="date" className="block text-sm font-medium text-gray-700">
-              {t.dashboard.formDate}
-            </label>
-            <input
-              id="date"
-              name="date"
-              type="date"
-              defaultValue={initial?.date}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-            />
-          </div>
-          <div>
-            <label htmlFor="endDate" className="block text-sm font-medium text-gray-700">
-              {t.dashboard.formEndDate}
-            </label>
-            <input
-              id="endDate"
-              name="endDate"
-              type="date"
-              defaultValue={initial?.endDate || initial?.date}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-            />
-          </div>
-          <div>
-            <label htmlFor="startTime" className="block text-sm font-medium text-gray-700">
-              {t.dashboard.formTime}
+            <label htmlFor="startTime" className={labelClass}>
+              {t.dashboard.formTime} *
             </label>
             <input
               id="startTime"
               name="startTime"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="09:00"
+              type="time"
+              step={60}
+              required
               value={startClock}
               aria-invalid={showStartClock}
-              onChange={(event) => setStartClock(digitsClock(event.target.value))}
-              className={`mt-1 w-full rounded-lg border px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500 ${
-                showStartClock ? "border-red-400" : "border-gray-300"
-              }`}
+              onChange={(event) => setStartClock(clockValue(event.target.value))}
+              className={fieldClass}
+              style={{ height: 40, borderColor: showStartClock ? "#dc2626" : undefined }}
             />
             {showStartClock ? <p className="mt-1 text-sm text-red-600">{t.dashboard.timeInvalid}</p> : null}
           </div>
           <div>
-            <label htmlFor="endTime" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="endTime" className={labelClass}>
               {t.dashboard.formEndTime}
             </label>
             <input
               id="endTime"
               name="endTime"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="09:00"
+              type="time"
+              step={60}
               value={endClock}
               aria-invalid={showEndClock}
-              onChange={(event) => setEndClock(digitsClock(event.target.value))}
-              className={`mt-1 w-full rounded-lg border px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500 ${
-                showEndClock ? "border-red-400" : "border-gray-300"
-              }`}
+              onChange={(event) => setEndClock(clockValue(event.target.value))}
+              className={fieldClass}
+              style={{ height: 40, borderColor: showEndClock ? "#dc2626" : undefined }}
             />
             {showEndClock ? <p className="mt-1 text-sm text-red-600">{t.dashboard.timeInvalid}</p> : null}
           </div>
         </div>
       </div>
 
-      <div data-step="1" className={step === 1 ? "space-y-6" : "hidden"}>
+      <div data-step="1" className={step === 1 ? "mt-5 space-y-4" : "hidden"}>
         <div>
-          <label htmlFor="location" className="block text-sm font-medium text-gray-700">
-            {t.dashboard.formLocation}
+          <label htmlFor="location" className={labelClass}>
+            {t.dashboard.formLocation} *
           </label>
           <input
             id="location"
             name="location"
             type="text"
-            className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
+            required
+            className={fieldClass}
+            style={{ height: 40 }}
             defaultValue={initial?.location}
             placeholder={t.dashboard.phLocation}
           />
         </div>
-        <div>
-          <label htmlFor="venue" className="block text-sm font-medium text-gray-700">
-            {t.dashboard.formVenue}
-          </label>
-          <input
-            id="venue"
-            name="venue"
-            type="text"
-            className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-            defaultValue={initial?.venue}
-            placeholder={t.dashboard.phVenue}
-          />
-        </div>
-
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700">
-          {t.dashboard.formDescription}
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          rows={5}
-          className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-          defaultValue={initial?.description}
-          placeholder={t.dashboard.phDescription}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="shortDescription" className="block text-sm font-medium text-gray-700">
-          {t.dashboard.formShortDescription}
-        </label>
-        <input
-          id="shortDescription"
-          name="shortDescription"
-          type="text"
-          maxLength={300}
-          className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-          defaultValue={initial?.shortDescription}
-          placeholder={t.dashboard.phShort}
-        />
-      </div>
-      </div>
-
-      <div data-step="2" className={step === 2 ? "space-y-6" : "hidden"}>
-      <div>
-        <label htmlFor="participationType" className="block text-sm font-medium text-gray-700">
-          {t.dashboard.formParticipation}
-        </label>
-        <select
-          id="participationType"
-          name="participationType"
-          value={participation}
-          onChange={(event) => {
-            const next = event.target.value;
-            if (next === "OPEN" || next === "FREE" || next === "PAID") setParticipation(next);
-          }}
-          className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-        >
-          <option value="OPEN">{t.events.openEvent}</option>
-          <option value="FREE">{t.events.freeEvent}</option>
-          <option value="PAID">{t.events.paidEvent}</option>
-        </select>
-      </div>
-      <div className={showPrice ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
-        {showPrice ? (
+        {eventId ? (
           <div>
-            <label htmlFor="price" className="block text-sm font-medium text-gray-700">
-              {t.dashboard.formPrice}
+            <label htmlFor="venue" className={labelClass}>
+              {t.dashboard.formVenue}
             </label>
             <input
-              id="price"
-              name="price"
-              type="number"
-              min={0}
-              value={ticketPrice}
-              onChange={(event) => setTicketPrice(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-              placeholder={t.dashboard.phPrice}
+              id="venue"
+              name="venue"
+              type="text"
+              className={fieldClass}
+              style={{ height: 40 }}
+              defaultValue={initial?.venue}
+              placeholder={t.dashboard.phVenue}
             />
           </div>
         ) : (
-          <input type="hidden" name="price" value="0" />
+          <input type="hidden" name="venue" defaultValue={initial?.venue ?? ""} />
         )}
         <div>
-          <label htmlFor="capacity" className="block text-sm font-medium text-gray-700">
-            {t.dashboard.formCapacity}
+          <label htmlFor="shortDescription" className={labelClass}>
+            {t.dashboard.formShortDescription}
           </label>
           <input
-            id="capacity"
-            name="capacity"
-            type="number"
-            min={1}
-            defaultValue={initial?.capacity ?? ""}
-            className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-gray-500"
-            placeholder="100"
+            id="shortDescription"
+            name="shortDescription"
+            type="text"
+            maxLength={300}
+            className={fieldClass}
+            style={{ height: 40 }}
+            defaultValue={initial?.shortDescription}
+            placeholder={t.dashboard.phShort}
+          />
+        </div>
+        <div>
+          <label htmlFor="description" className={labelClass}>
+            {t.dashboard.formDescription}
+          </label>
+          <textarea
+            id="description"
+            name="description"
+            rows={7}
+            className={fieldClass}
+            style={{ height: 150, paddingTop: 10, paddingBottom: 10 }}
+            defaultValue={initial?.description}
+            placeholder={t.dashboard.phDescription}
           />
         </div>
       </div>
 
-      {categories.length > 0 && (
+      <div data-step="2" className={step === 2 ? "mt-5 space-y-4" : "hidden"}>
         <div>
-          <label className="block text-sm font-medium text-gray-700">
-            {t.dashboard.formCategories}
+          <label htmlFor="participationType" className={labelClass}>
+            {t.dashboard.formParticipation}
           </label>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {categories.map((cat) => (
-              <label
-                key={cat.id}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-300 px-3 py-1.5 text-sm text-gray-900 transition-colors has-[:checked]:border-gray-900 has-[:checked]:bg-gray-900 has-[:checked]:text-white"
-              >
-                <input
-                  type="checkbox"
-                  name="categoryIds"
-                  value={cat.id}
-                  defaultChecked={initial?.categoryIds.includes(cat.id)}
-                  className="sr-only"
-                />
-                {categoryLabel(t, cat)}
+          <select
+            id="participationType"
+            name="participationType"
+            value={participation}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (next === "OPEN" || next === "FREE" || next === "PAID") setParticipation(next);
+            }}
+            className={fieldClass}
+            style={{ height: 40 }}
+          >
+            <option value="OPEN">{t.events.openEvent}</option>
+            <option value="FREE">{t.events.freeEvent}</option>
+            <option value="PAID">{t.events.paidEvent}</option>
+          </select>
+        </div>
+        <div className={showPrice ? "grid gap-5 sm:grid-cols-2" : ""}>
+          {showPrice ? (
+            <div>
+              <label htmlFor="price" className={labelClass}>
+                {t.dashboard.formPrice}
               </label>
-            ))}
+              <input
+                id="price"
+                name="price"
+                type="number"
+                min={0}
+                value={ticketPrice}
+                onChange={(event) => setTicketPrice(event.target.value)}
+                className={fieldClass}
+                style={{ height: 40 }}
+                placeholder="0"
+              />
+            </div>
+          ) : (
+            <input type="hidden" name="price" value="0" />
+          )}
+          <div>
+            <label htmlFor="capacity" className={labelClass}>
+              {t.dashboard.formCapacity}
+            </label>
+            <input
+              id="capacity"
+              name="capacity"
+              type="number"
+              min={1}
+              defaultValue={initial?.capacity ?? ""}
+              className={fieldClass}
+              style={{ height: 40 }}
+              placeholder="100"
+            />
           </div>
         </div>
-      )}
-      </div>
 
-      <div data-step="3" className={step === 3 ? "space-y-6" : "hidden"}>
-      <div>
-        <p className="block text-sm font-medium text-gray-700">{t.dashboard.formImage}</p>
-        <label
-          htmlFor="cover"
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            const file = event.dataTransfer.files?.[0];
-            if (file) void applyCover(file);
-          }}
-          className="mt-1 flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white px-4 py-8 text-center text-sm text-gray-500 hover:border-gray-400"
-        >
-          {preview ? (
-            <img src={preview} alt="" className="mb-3 max-h-40 rounded-lg object-contain" />
-          ) : null}
-          {compressing ? <span className="mt-2 text-gray-700">{t.dashboard.imageShrinking}</span> : null}
-          {imageError ? <span className="mt-2 text-red-600">{imageError}</span> : null}
-          <span className="mt-2">{t.dashboard.formImageHint}</span>
-          <input
-            id="cover"
-            name="cover"
-            type="file"
-            accept="image/jpeg,image/png"
-            className="sr-only"
-            onChange={(event) => void applyCover(event.target.files?.[0])}
-          />
-        </label>
-      </div>
-      </div>
+        {categories.length > 0 && (
+          <div>
+            <p className={labelClass}>{t.dashboard.formCategories}</p>
+            <div className="flex flex-wrap" style={{ gap: 12 }}>
+              {categories.map((cat) => {
+                const on = picked.includes(cat.id);
+                return (
+                  <label key={cat.id} className={on ? pillOn : pillOff} style={{ height: 34, fontWeight: on ? 700 : 400 }}>
+                    <input
+                      type="checkbox"
+                      name="categoryIds"
+                      value={cat.id}
+                      checked={on}
+                      onChange={() =>
+                        setPicked((current) =>
+                          current.includes(cat.id) ? current.filter((id) => id !== cat.id) : [...current, cat.id],
+                        )
+                      }
+                      className="sr-only"
+                    />
+                    {categoryLabel(t, cat)}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 pt-6">
-        {step > 0 ? (
-          <button
-            type="button"
-            onClick={() => setStep((current) => current - 1)}
-            className="mr-auto rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50"
+        <div>
+          <p className={labelClass}>{t.dashboard.formImage} *</p>
+          <p className="mb-2 text-[#474747]" style={{ fontSize: 13 }}>
+            {t.dashboard.formImageTypes}
+          </p>
+          <label
+            htmlFor="cover"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault();
+              const file = event.dataTransfer.files?.[0];
+              if (file) void applyCover(file);
+            }}
+            className="flex cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-black bg-white px-4 text-center text-sm text-[#474747]"
+            style={{ minHeight: 148 }}
           >
+            {preview ? <img src={preview} alt="" className="mb-3 max-h-28 rounded-lg object-contain" /> : null}
+            {compressing ? <span>{t.dashboard.imageShrinking}</span> : <span>{t.dashboard.formImageDrop}</span>}
+            {imageError ? <span className="mt-2 text-red-600">{imageError}</span> : null}
+            <input
+              id="cover"
+              name="cover"
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              className="sr-only"
+              onChange={(event) => void applyCover(event.target.files?.[0])}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div
+        className={step > 0 ? "mt-6 flex flex-wrap items-center gap-3 border-t border-[#e4e4e4] pt-4" : "mt-6 flex flex-wrap items-center justify-end gap-3"}
+      >
+        {step > 0 ? (
+          <button type="button" onClick={() => setStep((current) => current - 1)} className={backButton} style={{ height: 34 }}>
             {t.dashboard.stepBack}
           </button>
         ) : null}
-        {step < steps.length - 1 ? (
-          <button
-            type="button"
-            onClick={goNext}
-            disabled={clockBlocked}
-            className="rounded-lg bg-gray-900 px-6 py-2.5 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {t.dashboard.stepNext}
-          </button>
-        ) : null}
-        {!eventId ? (
-          <button
-            type="submit"
-            name="intent"
-            value="draft"
-            disabled={isPending || compressing || Boolean(startProblem || endProblem)}
-            className="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {t.dashboard.saveDraft}
-          </button>
-        ) : null}
-        {step === steps.length - 1 ? (
-          <button
-            type="button"
-            onClick={openPreview}
-            className="rounded-lg border border-gray-300 bg-white px-6 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50"
-          >
-            {t.dashboard.preview}
-          </button>
-        ) : null}
-        {eventId ? (
-          <button
-            type="submit"
-            disabled={isPending || compressing || Boolean(startProblem || endProblem)}
-            className="rounded-lg bg-gray-900 px-6 py-2.5 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isPending ? t.dashboard.formSaving : t.dashboard.saveChanges}
-          </button>
-        ) : step === steps.length - 1 ? (
-          <button
-            type="submit"
-            name="intent"
-            value="publish"
-            disabled={isPending || compressing || Boolean(startProblem || endProblem)}
-            className="rounded-lg bg-gray-900 px-6 py-2.5 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isPending ? t.dashboard.formCreating : t.dashboard.publishEvent}
-          </button>
-        ) : null}
+        <div className="flex flex-wrap items-center justify-end gap-3" style={{ marginLeft: "auto", justifyContent: "flex-end" }}>
+          {step < steps.length - 1 ? (
+            <button key="next" type="button" onClick={goNext} disabled={clockBlocked} className={nextButton} style={{ height: 34 }}>
+              {t.dashboard.stepNext}
+            </button>
+          ) : eventId ? (
+            <button
+              key="save"
+              type="submit"
+              disabled={isPending || compressing || Boolean(startProblem || endProblem)}
+              className={nextButton}
+              style={{ height: 34 }}
+            >
+              {isPending ? t.dashboard.formSaving : t.dashboard.saveChanges}
+            </button>
+          ) : (
+            <button
+              key="publish"
+              type="submit"
+              name="intent"
+              value="publish"
+              disabled={isPending || compressing || Boolean(startProblem || endProblem)}
+              className={nextButton}
+              style={{ height: 34 }}
+            >
+              {isPending ? t.dashboard.formCreating : t.dashboard.publishEvent}
+            </button>
+          )}
+          {!eventId ? (
+            <button
+              type="submit"
+              name="intent"
+              value="draft"
+              disabled={isPending || compressing || Boolean(startProblem || endProblem)}
+              className={draftButton}
+              style={{ height: 34 }}
+            >
+              {t.dashboard.saveDraft}
+            </button>
+          ) : null}
+          {step === steps.length - 1 ? (
+            <button type="button" onClick={openPreview} className={backButton} style={{ height: 34 }}>
+              {t.dashboard.preview}
+            </button>
+          ) : null}
+        </div>
       </div>
       {guestView ? (
         <EventPreview event={guestView} published={published} onClose={() => setGuestView(null)} />

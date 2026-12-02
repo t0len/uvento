@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
+import { LandingFrame } from "@/components/layout/landing-frame";
 import { EventCover } from "@/components/events/event-cover";
 import { getI18n, localeDate, tReplace } from "@/lib/i18n";
 import { formatEventDate, formatEventTime, formatKzt } from "@/lib/format";
@@ -67,10 +68,10 @@ export default async function EventDetailPage({
   const timeLabel = `${formatEventTime(event.startDate, localeDate[locale])} – ${formatEventTime(event.endDate, localeDate[locale])}`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
-      <Header />
+    <LandingFrame>
+      <Header tone="dark" />
       <main className="mx-auto w-full max-w-5xl px-4 py-8">
-        <Link href="/events" className="text-sm text-gray-500 hover:text-gray-800">
+        <Link href="/events" className="text-sm text-white/50 hover:text-white">
           ← {t.eventDetail.back}
         </Link>
 
@@ -78,14 +79,16 @@ export default async function EventDetailPage({
           <EventCover
             url={event.coverImageUrl}
             label={t.eventDetail.photo}
-            className="aspect-[16/10] w-full rounded-xl"
+            tone="dark"
+            fit={event.coverImageUrl ? "contain" : "cover"}
+            className={event.coverImageUrl ? "w-full rounded-xl" : "h-64 w-full rounded-xl"}
           />
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{event.title}</h1>
-            <div className="mt-4 space-y-2 text-sm text-gray-600">
+            <h1 className="text-3xl font-semibold tracking-tight text-white">{event.title}</h1>
+            <div className="mt-4 space-y-2 text-sm text-white/70">
               <p>
                 {dateLabel}
-                <span className="mx-2 text-gray-300">·</span>
+                <span className="mx-2 text-white/25">·</span>
                 {timeLabel}
               </p>
               <p>
@@ -93,7 +96,7 @@ export default async function EventDetailPage({
                 {event.venue ? `, ${event.venue}` : ""}
               </p>
               <p>
-                <Link href={`/organizations/${event.organization.slug}`} className="hover:text-gray-900">
+                <Link href={`/organizations/${event.organization.slug}`} className="hover:text-[#cfff04]">
                   {tReplace(t.eventDetail.organizer, { name: event.organization.name })}
                 </Link>
               </p>
@@ -102,32 +105,34 @@ export default async function EventDetailPage({
               {event.categories.map((ec) => (
                 <span
                   key={ec.categoryId}
-                  className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600"
+                  className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/80"
                 >
                   {categoryLabel(t, ec.category)}
                 </span>
               ))}
               {isCancelled && (
-                <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
+                <span className="rounded-full bg-red-500/15 px-3 py-1 text-xs font-medium text-red-300">
                   {t.status.CANCELLED}
                 </span>
               )}
             </div>
-            <p className="mt-4 text-xs text-gray-400">
+            <p className="mt-4 text-xs text-white/45">
               {event.participationType === "OPEN"
                 ? t.events.openEvent
                 : spotsLeft != null && spotsLeft > 0
                   ? `${spotsLeft} ${t.events.spots}`
                   : t.eventDetail.soldOut}
-              {event.participationType === "PAID" ? ` · ${formatKzt(event.price, t.common.free, locale)}` : ""}
+              {event.participationType === "PAID" ? (
+                <span className="text-[#cfff04]"> · {formatKzt(event.price, t.common.free, locale)}</span>
+              ) : null}
               {event.participationType === "FREE" ? ` · ${t.events.freeEvent}` : ""}
             </p>
           </div>
         </div>
 
-        <section className="mt-10 border-t border-gray-200 pt-6">
-          <h2 className="text-lg font-semibold text-gray-900">{t.eventDetail.about}</h2>
-          <div className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-gray-600">
+        <section className="mt-10 border-t border-white/10 pt-6">
+          <h2 className="text-lg font-semibold text-white">{t.eventDetail.about}</h2>
+          <div className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-white/70">
             {event.description}
           </div>
         </section>
@@ -169,6 +174,6 @@ export default async function EventDetailPage({
           />
         </section>
       </main>
-    </div>
+    </LandingFrame>
   );
 }

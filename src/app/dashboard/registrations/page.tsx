@@ -2,16 +2,35 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { membershipOrganizations } from "@/lib/organizations";
-import { getI18n, localeDate, tReplace } from "@/lib/i18n";
-import { formatEventDate } from "@/lib/format";
+import { getI18n, tReplace } from "@/lib/i18n";
 import { forgetExpiredReservations } from "@/lib/reservations";
 import { filterQuery, registrationWhere, type RegistrationFilters } from "@/lib/registration-filters";
-import { displayPayment } from "@/lib/payments";
 import { personName } from "@/lib/person";
 import { personStatus, registrationListRows, registrationTotal } from "@/lib/registration-people";
 import { BlockAction } from "@/components/blacklist/block-action";
+import { RegistrationToolbar } from "@/components/dashboard/registration-toolbar";
+import { CancelRegistrationButton } from "@/components/dashboard/cancel-registration";
 
 const STATUSES = ["PENDING", "CONFIRMED", "CHECKED_IN", "CANCELLED"] as const;
+
+function listHref(filters: RegistrationFilters, patch: Partial<RegistrationFilters>) {
+  const next: RegistrationFilters = { ...filters, ...patch };
+  for (const key of Object.keys(next) as (keyof RegistrationFilters)[]) {
+    if (!next[key]) delete next[key];
+  }
+  const query = filterQuery(next).toString();
+  return query ? `/dashboard/registrations?${query}` : "/dashboard/registrations";
+}
+
+const statusPill = "inline-flex items-center rounded-[10px] px-2.5 text-sm";
+
+function statusTone(status: string) {
+  if (status === "CHECKED_IN") return { backgroundColor: "#dbe7ff", color: "#1d4fbf" };
+  if (status === "CONFIRMED") return { backgroundColor: "#d8f8e5", color: "#2bbc15" };
+  if (status === "CANCELLED") return { backgroundColor: "#f9d9d9", color: "#bc1515" };
+  if (status === "PENDING") return { backgroundColor: "#fff4d6", color: "#9a6b00" };
+  return { backgroundColor: "#f3f3f3", color: "#4d4d4d" };
+}
 
 export default async function DashboardRegistrationsPage({
   searchParams,
@@ -21,7 +40,7 @@ export default async function DashboardRegistrationsPage({
   await forgetExpiredReservations();
   const user = await requireRole("ORGANIZER");
   const filters = await searchParams;
-  const { locale, t } = await getI18n();
+  const { t } = await getI18n();
 
   const organizations = await membershipOrganizations(user.id);
   const orgIds = organizations.map((org) => org.id);
@@ -39,24 +58,24 @@ export default async function DashboardRegistrationsPage({
     orgIds.length > 0
       ? await prisma.registration.findMany({
           where: registrationWhere(orgIds, filters),
-        include: {
-          user: { select: { id: true, name: true, lastName: true, phone: true, email: true } },
-          event: { select: { title: true, organizationId: true } },
-          payments: { select: { status: true, amount: true, createdAt: true } },
-          tickets: {
-            select: {
-              id: true,
-              position: true,
-              holderName: true,
-              holderLastName: true,
-              holderPhone: true,
-              checkedInAt: true,
+          include: {
+            user: { select: { id: true, name: true, lastName: true, phone: true, email: true } },
+            event: { select: { title: true, organizationId: true } },
+            payments: { select: { status: true, amount: true, createdAt: true } },
+            tickets: {
+              select: {
+                id: true,
+                position: true,
+                holderName: true,
+                holderLastName: true,
+                holderPhone: true,
+                checkedInAt: true,
+              },
             },
           },
-        },
-        orderBy: { createdAt: "desc" },
-      })
-    : [];
+          orderBy: { createdAt: "desc" },
+        })
+      : [];
 
   const blockedRows =
     orgIds.length > 0
@@ -67,160 +86,129 @@ export default async function DashboardRegistrationsPage({
       : [];
   const blockedKeys = new Set(blockedRows.map((row) => `${row.organizationId}:${row.userId}`));
 
-  const statusColors: Record<string, string> = {
-    CONFIRMED: "bg-green-100 text-green-700",
-    PENDING: "bg-yellow-100 text-yellow-700",
-    CANCELLED: "bg-red-100 text-red-700",
-    CHECKED_IN: "bg-blue-100 text-blue-700",
-  };
-  const rows = registrationListRows(registrations);
+  const rows = registrationListRows(registrations).filter(({ person }) => filters.feed !== "seats" || !person.checkedIn);
   const total = registrationTotal(rows, filters.status);
-  const filtering = Boolean(filters.q || filters.status || filters.event || filters.payment);
-  const exportHref = `/dashboard/registrations/export?${filterQuery(filters).toString()}`;
+  const filtering = Boolean(filters.q || filters.status || filters.event || filters.payment || filters.feed);
+  const moneyOn = filters.payment === "COMPLETED";
+  const seatsOn = filters.feed === "seats";
+  const chip =
+    "uvento-press inline-flex items-center rounded-[20px] border bg-white px-3 text-sm hover:brightness-95";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t.dashboard.registrations}</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {tReplace(t.dashboard.total, { count: total })}
-          </p>
-        </div>
-        <Link
-          href={exportHref}
-          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+    <div className="w-full" style={{ maxWidth: 1040, margin: "0 auto", padding: "24px 28px 40px" }}>
+      <style>{".uvento-press{transition:transform .16s ease,background-color .16s ease,border-color .16s ease,color .16s ease}.uvento-press:active:not(:disabled){transform:scale(.94)}"}</style>
+      <h1 className="font-semibold text-[#012d6a]" style={{ fontSize: 32, lineHeight: 1.15 }}>
+        {t.dashboard.registrations}
+      </h1>
+      <p className="mt-1 text-[#012d6a]" style={{ fontSize: 16 }}>
+        {tReplace(t.dashboard.total, { count: total })}
+        <a
+          href={`/dashboard/registrations/export?${filterQuery(filters).toString()}`}
+          download
+          className="ml-4 text-sm underline"
         >
           {t.dashboard.exportList}
+        </a>
+      </p>
+
+      <RegistrationToolbar
+        q={filters.q}
+        status={filters.status}
+        event={filters.event}
+        payment={filters.payment}
+        feed={filters.feed}
+        events={events}
+        searchLabel={t.dashboard.searchAttendees}
+        allStatuses={t.dashboard.allStatuses}
+        allEvents={t.dashboard.allEventsFilter}
+        statuses={STATUSES.map((status) => ({ value: status, label: t.status[status] }))}
+      />
+
+      <div className="mt-4 flex flex-wrap" style={{ gap: 10 }}>
+        <Link
+          href={listHref(filters, { payment: moneyOn ? undefined : "COMPLETED" })}
+          className={chip}
+          style={{
+            height: 34,
+            borderColor: "#2bbc15",
+            color: "#2dbc15",
+            background: moneyOn ? "#d8f8e5" : "#fff",
+          }}
+        >
+          {t.dashboard.moneyReceived}
+        </Link>
+        <Link
+          href={listHref(filters, { feed: seatsOn ? undefined : "seats" })}
+          className={chip}
+          style={{
+            height: 34,
+            borderColor: "#bc1515",
+            color: "#bc1515",
+            background: seatsOn ? "#f9d9d9" : "#fff",
+          }}
+        >
+          {t.dashboard.seatsFeed}
         </Link>
       </div>
 
-      <form className="mt-6 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <input
-          type="text"
-          name="q"
-          defaultValue={filters.q}
-          placeholder={t.dashboard.searchAttendees}
-          className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm outline-none focus:border-gray-500 sm:w-56"
-        />
-        <select
-          name="event"
-          defaultValue={filters.event || ""}
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm sm:w-auto"
-        >
-          <option value="">{t.dashboard.allEventsFilter}</option>
-          {events.map((event) => (
-            <option key={event.id} value={event.id}>
-              {event.title}
-            </option>
-          ))}
-        </select>
-        <select
-          name="status"
-          defaultValue={filters.status || ""}
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm sm:w-auto"
-        >
-          <option value="">{t.dashboard.allStatuses}</option>
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {t.status[status]}
-            </option>
-          ))}
-        </select>
-        <select
-          name="payment"
-          defaultValue={filters.payment || ""}
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm sm:w-auto"
-        >
-          <option value="">{t.dashboard.allPayments}</option>
-          <option value="PENDING">{t.payment.PENDING}</option>
-          <option value="COMPLETED">{t.payment.COMPLETED}</option>
-          <option value="NONE">{t.payment.none}</option>
-        </select>
-        <button
-          type="submit"
-          className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
-        >
-          {t.events.search}
-        </button>
-      </form>
-
       {rows.length === 0 ? (
-        <div className="mt-12 text-center text-gray-500">
+        <p className="mt-12 text-center text-sm text-[#848fa4]">
           {filtering ? t.dashboard.noFilterResults : t.dashboard.noRegistrations}
-        </div>
+        </p>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-gray-200 bg-white">
-          <table className="w-full min-w-[48rem] text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.attendee}</th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.events}</th>
-                <th className="hidden px-4 py-3 font-medium text-gray-700 sm:table-cell">
-                  {t.dashboard.date}
-                </th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.status}</th>
-                <th className="hidden px-4 py-3 font-medium text-gray-700 md:table-cell">
-                  {t.dashboard.payment}
-                </th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.attendance}</th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.actions}</th>
+        <div className="mt-5 overflow-x-auto rounded-[20px] border border-[#012d6a] bg-white">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-[#d5d5d5] text-[#012d6a]">
+                <th className="px-4 py-3 font-medium">{t.dashboard.columnName}</th>
+                <th className="px-4 py-3 font-medium">{t.auth.phone}</th>
+                <th className="px-4 py-3 font-medium">{t.auth.email}</th>
+                <th className="px-4 py-3 font-medium">{t.dashboard.status}</th>
+                <th className="px-4 py-3 font-medium">{t.dashboard.attendance}</th>
+                <th className="px-4 py-3 font-medium" style={{ textAlign: "center" }}>{t.dashboard.actions}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody>
               {rows.map(({ registration: reg, person, account }) => {
                 const status = personStatus(reg.status, person.checkedIn);
-                const blocked = account && blockedKeys.has(`${reg.event.organizationId}:${reg.user.id}`);
+                const blocked = Boolean(account && blockedKeys.has(`${reg.event.organizationId}:${reg.user.id}`));
+                const canCancel = account && (status === "CONFIRMED" || status === "PENDING") && !blocked;
                 return (
-                <tr key={person.key} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900">
-                      {person.name}
+                  <tr key={person.key} className="border-b border-[#ececec] last:border-b-0">
+                    <td className="px-4 py-3 text-black">{person.name}</td>
+                    <td className="px-4 py-3 text-black">{person.phone || "—"}</td>
+                    <td className="px-4 py-3 text-black">
+                      {person.email ? (
+                        <a href={`mailto:${person.email}`} className="underline">
+                          {person.email}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={statusPill} style={{ height: 28, ...statusTone(status) }}>
+                        {t.status[status as keyof typeof t.status] || status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-black" style={{ whiteSpace: "nowrap" }}>
+                      {person.checkedIn ? t.dashboard.attended : t.dashboard.notAttended}
+                    </td>
+                    <td className="px-4 py-3" style={{ whiteSpace: "nowrap" }}>
                       {blocked ? (
-                        <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                          {t.blacklist.blocked}
-                        </span>
+                        <BlockAction
+                          appearance="registration"
+                          userId={reg.user.id}
+                          organizationId={reg.event.organizationId}
+                          blocked
+                          name={personName(reg.user)}
+                          email={reg.user.email}
+                        />
+                      ) : canCancel ? (
+                        <CancelRegistrationButton registrationId={reg.id} />
                       ) : null}
-                    </p>
-                    {person.phone ? <p className="text-xs text-gray-700">{person.phone}</p> : null}
-                    {person.email ? <p className="text-xs text-gray-500">{person.email}</p> : null}
-                  </td>
-                  <td className="px-4 py-3 text-gray-700">{reg.event.title}</td>
-                  <td className="hidden px-4 py-3 text-gray-500 sm:table-cell">
-                    {formatEventDate(reg.createdAt, localeDate[locale], { month: "short", day: "numeric" })}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusColors[status] || "bg-gray-100"}`}
-                    >
-                      {t.status[status as keyof typeof t.status] || status}
-                    </span>
-                  </td>
-                  <td className="hidden px-4 py-3 md:table-cell">
-                    <span className="text-gray-600">
-                      {(() => {
-                        const payment = displayPayment(reg.payments);
-                        return payment
-                          ? t.payment[payment.status as keyof typeof t.payment] || payment.status
-                          : t.payment.notApplicable;
-                      })()}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">
-                    {person.checkedIn ? t.dashboard.attended : t.dashboard.notAttended}
-                  </td>
-                  <td className="px-4 py-3">
-                    {account && reg.user.id !== user.id ? (
-                      <BlockAction
-                        userId={reg.user.id}
-                        organizationId={reg.event.organizationId}
-                        blocked={blocked}
-                        name={personName(reg.user)}
-                        email={reg.user.email}
-                      />
-                    ) : null}
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>

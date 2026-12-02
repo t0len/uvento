@@ -36,12 +36,13 @@ export function CheckInForm({ events }: { events: { id: string; label: string }[
 
   return (
     <div className="space-y-6">
-      <label className="block text-sm font-medium text-gray-700">
+      <label className="block text-sm font-medium" style={{ color: "#012d6a" }}>
         {t.dashboard.checkInEvent}
         <select
           value={eventId}
           onChange={(event) => setEventId(event.target.value)}
-          className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 outline-none focus:border-gray-500"
+          className="mt-1 w-full rounded-lg border bg-white px-4 py-3 text-sm outline-none"
+          style={{ borderColor: "#012d6a", color: "#012d6a" }}
         >
           {events.map((event) => (
             <option key={event.id} value={event.id}>
@@ -57,13 +58,15 @@ export function CheckInForm({ events }: { events: { id: string; label: string }[
           value={ticketCode}
           onChange={(e) => setTicketCode(e.target.value)}
           placeholder={t.dashboard.ticketPlaceholder}
-          className="flex-1 rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-gray-500"
+          className="flex-1 rounded-lg border bg-white px-4 py-3 text-sm outline-none"
+          style={{ borderColor: "#012d6a", color: "#012d6a" }}
           autoFocus
         />
         <button
           type="submit"
           disabled={isPending || !ticketCode.trim()}
-          className="rounded-lg bg-gray-900 px-6 py-3 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50 sm:shrink-0"
+          className="rounded-lg px-6 py-3 text-sm font-medium hover:brightness-95 disabled:opacity-50 sm:shrink-0"
+          style={{ background: "#cfff04", color: "#012d6a" }}
         >
           {isPending ? t.dashboard.checking : t.dashboard.submitCheckIn}
         </button>

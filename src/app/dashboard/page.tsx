@@ -1,179 +1,123 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/auth";
-import { personName } from "@/lib/person";
 import { prisma } from "@/lib/prisma";
 import { membershipOrganizations } from "@/lib/organizations";
-import Link from "next/link";
-import { getI18n, localeDate, tReplace } from "@/lib/i18n";
-import { formatEventDate, formatKztAmount } from "@/lib/format";
+import { getI18n, localeDate } from "@/lib/i18n";
+import { formatEventDate } from "@/lib/format";
 import { occupiedSeatsByEvent } from "@/lib/seats";
 import { forgetExpiredReservations } from "@/lib/reservations";
+import { Countdown } from "@/components/dashboard/countdown";
+import { EventBoard, type DashboardEventCard } from "@/components/dashboard/event-board";
+
+function statusKey(status: string, endDate: Date | null, now: Date): DashboardEventCard["statusKey"] {
+  if (status === "DRAFT") return "draft";
+  if (status === "CANCELLED") return "cancelled";
+  if (status === "COMPLETED" || (endDate != null && endDate < now)) return "completed";
+  return "published";
+}
 
 export default async function DashboardPage() {
   const user = await requireRole("ORGANIZER");
   const { locale, t } = await getI18n();
-
   await forgetExpiredReservations();
+
   const organizations = await membershipOrganizations(user.id);
   const orgIds = organizations.map((org) => org.id);
-  const hasOrgs = orgIds.length > 0;
   const now = new Date();
-  const orgEvent = { organizationId: { in: orgIds } };
-
-  const [upcomingCount, ticketsSoldAgg, checkedInAgg, revenueAgg, events, attendedRows] = await Promise.all([
-    hasOrgs
-      ? prisma.event.count({
-          where: { ...orgEvent, status: "PUBLISHED", endDate: { gte: now } },
-        })
-      : 0,
-    hasOrgs
-      ? prisma.registration.aggregate({
-          where: {
-            event: orgEvent,
-            status: { in: ["CONFIRMED", "CHECKED_IN"] },
-          },
-          _sum: { quantity: true },
-        })
-      : null,
-    hasOrgs
-      ? prisma.ticket.findMany({
-          where: {
-            checkedInAt: { not: null },
-            registration: { status: { in: ["CONFIRMED", "CHECKED_IN"] }, event: orgEvent },
-          },
-          select: { registration: { select: { eventId: true } } },
-        })
-      : [],
-    hasOrgs
-      ? prisma.payment.aggregate({
-          where: {
-            status: "COMPLETED",
-            registration: {
-              status: { in: ["CONFIRMED", "CHECKED_IN"] },
-              event: orgEvent,
-            },
-          },
-          _sum: { amount: true },
-        })
-      : null,
-    hasOrgs
-      ? prisma.event.findMany({
-          where: orgEvent,
-          orderBy: { startDate: "asc" },
-        })
-      : [],
-    hasOrgs
-      ? prisma.registration.findMany({
-          where: { status: "CHECKED_IN", event: orgEvent, tickets: { none: {} } },
-          select: { eventId: true, quantity: true },
-        })
-      : [],
-  ]);
-  const attendedByEvent = new Map<string, number>();
-  for (const row of checkedInAgg) {
-    const eventId = row.registration.eventId;
-    attendedByEvent.set(eventId, (attendedByEvent.get(eventId) ?? 0) + 1);
-  }
-  for (const row of attendedRows) {
-    attendedByEvent.set(row.eventId, (attendedByEvent.get(row.eventId) ?? 0) + row.quantity);
-  }
+  const events = orgIds.length
+    ? await prisma.event.findMany({
+        where: { organizationId: { in: orgIds } },
+        orderBy: { startDate: "asc" },
+      })
+    : [];
   const seats = await occupiedSeatsByEvent(events.map((event) => event.id));
+  const dateLocale = localeDate[locale];
 
-  const revenue = revenueAgg?._sum.amount ?? 0;
-  const ticketsSold = ticketsSoldAgg?._sum.quantity ?? 0;
-  const checkedIn = [...attendedByEvent.values()].reduce((sum, count) => sum + count, 0);
+  const featured = events.find(
+    (event) => event.status === "PUBLISHED" && (event.endDate == null || event.endDate >= now),
+  );
+
+  const cards: DashboardEventCard[] = events.map((event) => {
+    const key = statusKey(event.status, event.endDate, now);
+    const statusLabel =
+      key === "published"
+        ? t.status.PUBLISHED
+        : key === "draft"
+          ? t.status.DRAFT
+          : key === "cancelled"
+            ? t.status.CANCELLED
+            : t.status.COMPLETED;
+    return {
+      id: event.id,
+      title: event.title,
+      dateLabel: formatEventDate(event.startDate, dateLocale),
+      statusKey: key,
+      statusLabel,
+      filled: seats.get(event.id) ?? 0,
+      capacity: event.capacity,
+    };
+  });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t.dashboard.title}</h1>
-          <p className="mt-1 text-sm text-gray-500">{t.dashboard.managePerformance}</p>
-        </div>
+    <div className="mx-auto w-full max-w-6xl" style={{ padding: "20px 16px 32px" }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 text-2xl font-semibold tracking-tight text-black sm:text-[32px]">
+          {t.dashboard.myEvents}
+        </h1>
         <Link
           href="/dashboard/events/new"
-          className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+          className="inline-flex w-fit shrink-0 items-center justify-center gap-1.5 rounded-full border border-black bg-[#cfff04] px-4 text-sm font-semibold text-black hover:brightness-95"
+          style={{ height: 40 }}
         >
-          + {t.dashboard.newEvent}
+          <span aria-hidden className="text-lg leading-none">
+            +
+          </span>
+          {t.dashboard.newEvent}
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={t.dashboard.upcomingEvents} value={String(upcomingCount)} />
-        <Stat label={t.dashboard.ticketsSold} value={String(ticketsSold)} />
-        <Stat label={t.dashboard.checkedInStat} value={String(checkedIn)} />
-        <Stat label={t.dashboard.revenue} value={formatKztAmount(revenue, locale)} />
-      </div>
+      {featured ? (
+        <section className="mt-6 rounded-[20px] border border-[#012d6a] p-5 md:p-7">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
+            <div className="min-w-0 flex-1">
+              <p className="text-[20px] font-medium text-black">
+                {t.dashboard.nextUp.toUpperCase()}
+                {featured.startDate
+                  ? ` / ${formatEventDate(featured.startDate, dateLocale, { day: "numeric", month: "long" })}`
+                  : ""}
+              </p>
+              <h2 className="mt-2 text-3xl font-bold text-[#012d6a] uppercase md:text-[40px]">
+                {featured.title}
+              </h2>
+              <div className="mt-2">
+                <Countdown target={featured.startDate?.toISOString() ?? null} label={t.dashboard.countdown} />
+              </div>
+              <Link
+                href={`/dashboard/events/${featured.id}`}
+                className="mt-5 inline-flex h-[58px] items-center gap-3 rounded-[10px] border border-black bg-[#cfff04] px-5 text-[22px] font-semibold text-black hover:brightness-95"
+              >
+                {t.dashboard.manageEvent}
+                <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
+                  <path d="M5 11h12M12 6l5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            </div>
+            <div className="flex h-44 items-center justify-center overflow-hidden rounded-md bg-[#d9d9d9] lg:h-[212px] lg:w-[min(100%,420px)]">
+              {featured.coverImageUrl ? (
+                <img
+                  src={featured.coverImageUrl}
+                  alt={featured.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-[18px] font-light text-black">{t.home.eventPhoto}</span>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
-      <h2 className="mb-4 mt-10 text-lg font-semibold text-gray-900">{t.dashboard.yourEvents}</h2>
-
-      {events.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-gray-300 py-16 text-center">
-          <p className="text-gray-500">{t.dashboard.noEvents}</p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-          <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.eventName}</th>
-                <th className="hidden px-4 py-3 font-medium text-gray-700 sm:table-cell">
-                  {t.dashboard.date}
-                </th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.seats}</th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.attendance}</th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.status}</th>
-                <th className="px-4 py-3 font-medium text-gray-700">{t.dashboard.actions}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {events.map((event) => {
-                const isUpcoming = event.status === "PUBLISHED" && event.endDate != null && event.endDate >= now;
-                const label = isUpcoming
-                  ? t.dashboard.upcoming
-                  : t.status[event.status as keyof typeof t.status] || event.status;
-                return (
-                  <tr key={event.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-900">{event.title}</td>
-                    <td className="hidden px-4 py-3 text-gray-500 sm:table-cell">
-                      {formatEventDate(event.startDate, localeDate[locale])}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {(seats.get(event.id) ?? 0)}/{event.capacity ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">{attendedByEvent.get(event.id) ?? 0}</td>
-                    <td className="px-4 py-3">
-                      <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
-                        {label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/dashboard/events/${event.id}`}
-                        className="text-sm font-medium text-gray-700 underline-offset-2 hover:underline"
-                      >
-                        {t.dashboard.viewAttendees}
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <p className="mt-6 text-xs text-gray-400">
-        {tReplace(t.dashboard.subtitle, { name: personName(user) })}
-      </p>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="mt-2 text-3xl font-semibold text-gray-900">{value}</p>
+      <EventBoard cards={cards} />
     </div>
   );
 }

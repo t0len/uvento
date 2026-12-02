@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const eventFields = z.object({
   title: z.string().min(3, "Название минимум 3 символа").max(200),
-  description: z.string().min(10, "Описание минимум 10 символов"),
+  description: z.string(),
   shortDescription: z.string().max(300).optional(),
   location: z.string().min(2, "Укажите место проведения"),
   venue: z.string().optional(),

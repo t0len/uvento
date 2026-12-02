@@ -36,25 +36,25 @@ export function PayScreen({
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-      <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-gray-900 sm:text-5xl">
+      <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">
         {t.myTickets.payHint}
       </h1>
-      <p className="mt-6 text-3xl font-semibold tabular-nums text-gray-900">
+      <p className="mt-6 text-3xl font-semibold tabular-nums text-[#cfff04]">
         {formatKzt(amount, t.common.free, locale)}
       </p>
       {quantity > 1 ? (
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-white/55">
           {countTickets(quantity, locale)} · {formatKzt(unitPrice, t.common.free, locale)} × {quantity}
         </p>
       ) : (
-        <p className="mt-2 text-sm text-gray-500">{countTickets(quantity, locale)}</p>
+        <p className="mt-2 text-sm text-white/55">{countTickets(quantity, locale)}</p>
       )}
       {heldUntil ? (
-        <p className="mt-6 text-lg text-gray-600">
+        <p className="mt-6 text-lg text-white/70">
           {t.eventDetail.reservedUntil.replace("{time}", heldUntil)}
         </p>
       ) : null}
-      {cancelled ? <p className="mt-4 max-w-md text-sm text-gray-600">{t.myTickets.paymentCancelled}</p> : null}
+      {cancelled ? <p className="mt-4 max-w-md text-sm text-white/70">{t.myTickets.paymentCancelled}</p> : null}
       {error ? (
         <div className="mt-4">
           <ActionError message={error} href={errorHref} linkLabel={t.blacklist.seeHistory} />
@@ -77,7 +77,7 @@ export function PayScreen({
             else window.location.assign(result.url);
           });
         }}
-        className="mt-10 rounded-lg bg-gray-900 px-10 py-4 text-base font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+        className="mt-10 rounded-xl bg-[#cfff04] px-10 py-4 text-base font-semibold text-black hover:brightness-95 disabled:opacity-50"
       >
         {pending ? t.common.loading : t.myTickets.payNow}
       </button>

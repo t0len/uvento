@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useI18n } from "@/components/i18n/i18n-provider";
+import { LoadingIndicator } from "@/components/layout/loading-indicator";
 
 export function NavigationProgress() {
   const pathname = usePathname();
@@ -60,17 +61,5 @@ export function NavigationProgress() {
 
   if (!active) return null;
 
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[80]">
-      <div className="h-1 overflow-hidden bg-gray-200">
-        <div className="h-full w-1/3 bg-gray-900" style={{ animation: "uvento-nav 1s ease-in-out infinite" }} />
-      </div>
-      <div className="mt-3 flex justify-center">
-        <div className="flex items-center gap-2 rounded-full bg-gray-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-          {t.common.loading}
-        </div>
-      </div>
-    </div>
-  );
+  return <LoadingIndicator label={t.common.loading} />;
 }

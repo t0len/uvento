@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
+import { LandingFrame } from "@/components/layout/landing-frame";
 import { forgetExpiredReservations } from "@/lib/reservations";
 import { PayScreen } from "./pay-screen";
 
@@ -42,8 +43,8 @@ export default async function PayPage({
   const reservedUntil = (addon ? pendingPayment.reservedUntil : registration.reservedUntil) ?? pendingPayment.reservedUntil;
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
-      <Header />
+    <LandingFrame>
+      <Header tone="dark" />
       <PayScreen
         registrationId={registration.id}
         paymentId={pendingPayment.id}
@@ -53,6 +54,6 @@ export default async function PayPage({
         amount={event.price * pendingPayment.quantity}
         unitPrice={event.price}
       />
-    </div>
+    </LandingFrame>
   );
 }

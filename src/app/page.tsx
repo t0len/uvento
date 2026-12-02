@@ -1,13 +1,54 @@
 import Link from "next/link";
+import { Inter, Kumbh_Sans } from "next/font/google";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { auth, homePathForRole } from "@/lib/auth";
+import { auth, currentUser, homePathForRole } from "@/lib/auth";
 import { getI18n, localeDate } from "@/lib/i18n";
-import { formatEventDate } from "@/lib/format";
-import { forgetExpiredReservations } from "@/lib/reservations";
-import { EventCover } from "@/components/events/event-cover";
 import { categoryLabel } from "@/lib/categories";
-import { Header } from "@/components/layout/header";
+import { EVENT_TIME_ZONE, formatKzt } from "@/lib/format";
+import { personName } from "@/lib/person";
+import { LanguageSwitcher } from "@/components/i18n/i18n-provider";
+import { UserMenu } from "@/components/layout/user-menu";
+import { GuestAccountMenu } from "@/components/home/guest-account-menu";
+import { HeroCarousel, type HeroSlide } from "@/components/home/hero-carousel";
+import { UpcomingEvents, type LandingCard } from "@/components/home/upcoming-events";
+
+const inter = Inter({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600"],
+});
+
+const kumbh = Kumbh_Sans({
+  subsets: ["latin"],
+  weight: "400",
+});
+
+function clock(value: Date | null, locale: string) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: EVENT_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(value);
+}
+
+function dayMonth(value: Date | null, locale: string) {
+  if (!value) return { day: "", month: "" };
+  const day = new Intl.DateTimeFormat(locale, {
+    timeZone: EVENT_TIME_ZONE,
+    day: "2-digit",
+  }).format(value);
+  const month = new Intl.DateTimeFormat(locale, {
+    timeZone: EVENT_TIME_ZONE,
+    month: "short",
+  })
+    .format(value)
+    .replace(".", "")
+    .slice(0, 3)
+    .toUpperCase();
+  return { day, month };
+}
 
 export default async function HomePage() {
   const session = await auth();
@@ -16,163 +57,135 @@ export default async function HomePage() {
     redirect(homePathForRole(role));
   }
 
+  const user = await currentUser();
   const { locale, t } = await getI18n();
-  await forgetExpiredReservations();
+  const dateLocale = localeDate[locale];
 
   const events = await prisma.event.findMany({
     where: { status: "PUBLISHED", endDate: { gte: new Date() } },
-    include: {
-      categories: { include: { category: true } },
-    },
+    include: { categories: { include: { category: true } } },
     orderBy: { startDate: "asc" },
-    take: 6,
+    take: 8,
   });
 
+  const slides: HeroSlide[] =
+    events.length > 0
+      ? events.map((event) => ({
+          id: event.id,
+          href: `/events/${event.slug}`,
+          title: event.title,
+          subtitle: event.shortDescription?.trim() || event.description.trim(),
+          image: event.coverImageUrl || "/landing/hero.png",
+          cta: t.home.buyTickets,
+        }))
+      : [
+          {
+            id: "empty",
+            href: "/events",
+            title: `${t.home.heroTitle1} ${t.home.heroTitle2}`,
+            subtitle: t.home.heroSubtitle,
+            image: "/landing/hero.png",
+            cta: t.home.browseEvents,
+          },
+        ];
+
+  const cards: LandingCard[] = events.map((event) => {
+    const category = event.categories[0]?.category;
+    const { day, month } = dayMonth(event.startDate, dateLocale);
+    return {
+      id: event.id,
+      href: `/events/${event.slug}`,
+      title: event.title,
+      time: clock(event.startDate, dateLocale),
+      place: event.venue || event.location,
+      priceLabel: formatKzt(event.price, t.events.free, dateLocale),
+      day,
+      month,
+      category: category ? categoryLabel(t, category) : "",
+      categorySlug: category?.slug ?? "",
+    };
+  });
+
+  const nav = [
+    { href: "/events", label: t.nav.events },
+    { href: "/organizations", label: t.nav.organizations },
+    { href: "/about", label: t.nav.about },
+  ];
+
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      <Header />
+    <div className={`${inter.className} uvento-frame relative min-h-dvh bg-[#101111] text-white`}>
+      <img
+        src="/landing/glow-left.svg"
+        alt=""
+        width={853}
+        height={765}
+        className="pointer-events-none absolute -left-40 top-16 max-w-none"
+      />
+      <img
+        src="/landing/glow-right.svg"
+        alt=""
+        width={993}
+        height={949}
+        className="pointer-events-none absolute -top-24 -right-52 max-w-none"
+      />
 
-      <main className="flex-1">
-        <section className="mx-auto max-w-7xl px-4 pt-10 pb-8 md:pt-16 md:pb-12">
-          <div className="flex flex-col items-center gap-8 md:flex-row md:gap-12">
-            <div className="w-full flex-1">
-              <h1 className="text-3xl font-bold leading-tight tracking-tight text-gray-900 sm:text-5xl">
-                {t.home.heroTitle1}
-                <br />
-                {t.home.heroTitle2}
-              </h1>
-              <p className="mt-4 max-w-md text-lg text-gray-500">
-                {t.home.heroSubtitle}
-              </p>
-              <div className="mt-6">
-                <Link
-                  href="/events"
-                  className="inline-flex rounded-lg bg-gray-900 px-6 py-3 text-sm font-medium text-white hover:bg-gray-800"
-                >
-                  {t.home.browseEvents}
-                </Link>
-              </div>
-            </div>
-            <div className="flex-1">
-              <div className="flex h-64 items-center justify-center rounded-2xl bg-gray-200 md:h-80">
-                <span className="text-lg text-gray-400">{t.home.eventPhoto}</span>
-              </div>
-            </div>
+      <div className="relative mx-auto max-w-6xl px-4 pt-6 pb-12 sm:pt-8">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[auto_1fr_auto]">
+          <Link href="/" className="text-xl leading-none font-semibold tracking-tight sm:text-2xl">
+            Uvento.
+          </Link>
+          <nav className="hidden items-center justify-center gap-6 md:flex lg:gap-8">
+            {nav.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-[15px] text-white hover:text-white/80"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex items-center justify-end gap-3">
+            <LanguageSwitcher compact variant="dark" />
+            {user ? (
+              <UserMenu
+                appearance="lime"
+                name={personName(user) || t.common.user}
+                email={user.email}
+                role={user.role}
+              />
+            ) : (
+              <GuestAccountMenu loginLabel={t.nav.login} signupLabel={t.nav.signup} />
+            )}
           </div>
-        </section>
+        </header>
 
-        <section className="border-y border-gray-200 bg-white">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-8 sm:grid-cols-2 md:grid-cols-4 md:py-10">
-            <Feature
-              title={t.home.discover}
-              subtitle={t.home.discoverSub}
-              icon="cal"
-            />
-            <Feature
-              title={t.home.bookPay}
-              subtitle={t.home.bookPaySub}
-              icon="pay"
-            />
-            <Feature
-              title={t.home.getTicket}
-              subtitle={t.home.getTicketSub}
-              icon="ticket"
-            />
-            <Feature
-              title={t.home.checkIn}
-              subtitle={t.home.checkInSub}
-              icon="check"
-            />
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-7xl px-4 py-12">
-          <div className="mb-6 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">{t.home.popular}</h2>
-            <Link
-              href="/events"
-              className="flex items-center gap-1 text-sm text-gray-400 hover:text-gray-600"
-            >
-              {t.home.viewAll}
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
+        <nav className="mt-4 flex gap-5 overflow-x-auto md:hidden">
+          {nav.map((item) => (
+            <Link key={item.href} href={item.href} className="shrink-0 text-base text-white/90">
+              {item.label}
             </Link>
-          </div>
+          ))}
+        </nav>
 
-          {events.length === 0 ? (
-            <div className="py-12 text-center text-gray-400">{t.home.noEvents}</div>
-          ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {events.map((event) => (
-                <Link
-                  key={event.id}
-                  href={`/events/${event.slug}`}
-                  className="group overflow-hidden rounded-xl border border-gray-200 bg-white transition-shadow hover:shadow-md"
-                >
-                  <EventCover url={event.coverImageUrl} label={t.eventDetail.photo} className="h-44 w-full" />
-                  <div className="p-4">
-                    <h3 className="font-semibold text-gray-900">{event.title}</h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
-                      <span>
-                        {formatEventDate(event.startDate, localeDate[locale])}
-                      </span>
-                      <span>{event.location}</span>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1">
-                        {event.categories.slice(0, 2).map((ec) => (
-                          <span
-                            key={ec.categoryId}
-                            className="rounded-full border border-gray-200 px-3 py-1 text-xs text-gray-600"
-                          >
-                            {categoryLabel(t, ec.category)}
-                          </span>
-                        ))}
-                      </div>
-                      <span className="text-gray-400 transition-transform group-hover:translate-x-1">
-                        →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+        <section className="mt-6 rounded-[16px] bg-[#3a3131] p-2.5 sm:mt-8 sm:p-3">
+          <HeroCarousel
+            slides={slides}
+            imageAlt={t.home.eventPhoto}
+            previousLabel={t.events.prev}
+            nextLabel={t.events.next}
+            titleClassName={kumbh.className}
+          />
         </section>
-      </main>
-    </div>
-  );
-}
 
-function Feature({
-  title,
-  subtitle,
-  icon,
-}: {
-  title: string;
-  subtitle: string;
-  icon: "cal" | "pay" | "ticket" | "check";
-}) {
-  const paths: Record<typeof icon, string> = {
-    cal: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
-    pay: "M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z",
-    ticket:
-      "M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z",
-    check:
-      "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
-  };
-
-  return (
-    <div className="flex items-start gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100">
-        <svg className="h-5 w-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={paths[icon]} />
-        </svg>
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-gray-900">{title}</p>
-        <p className="text-xs text-gray-500">{subtitle}</p>
+        <UpcomingEvents
+          title={t.home.upcomingTitle}
+          viewAllLabel={t.home.viewAll}
+          emptyLabel={t.home.noEvents}
+          previousLabel={t.events.prev}
+          nextLabel={t.events.next}
+          cards={cards}
+        />
       </div>
     </div>
   );

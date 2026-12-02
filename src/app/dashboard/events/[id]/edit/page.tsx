@@ -32,7 +32,7 @@ export default async function EditEventPage({
   const end = dateTimeParts(event.endDate);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="w-full" style={{ maxWidth: 760, margin: "0 auto", padding: "20px 24px 36px" }}>
       <h1 className="text-2xl font-bold text-gray-900">{t.dashboard.edit}</h1>
       <p className="mt-1 text-sm text-gray-500">{event.title}</p>
       <div className="mt-8">

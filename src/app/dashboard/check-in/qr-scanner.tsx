@@ -140,11 +140,15 @@ export function QrScanner({
             setError(null);
             setRunning((value) => !value);
           }}
-          className="rounded-lg bg-gray-900 px-4 py-3 text-sm font-medium text-white hover:bg-gray-800"
+          className="rounded-lg px-4 py-3 text-sm font-medium hover:brightness-95"
+          style={{ background: "#cfff04", color: "#012d6a" }}
         >
           {running ? t.dashboard.stopScan : t.dashboard.scanQr}
         </button>
-        <label className="cursor-pointer rounded-lg border border-gray-300 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        <label
+          className="cursor-pointer rounded-lg border bg-white px-4 py-3 text-sm font-medium hover:brightness-95"
+          style={{ borderColor: "#012d6a", color: "#012d6a" }}
+        >
           {t.dashboard.readImage}
           <input
             type="file"

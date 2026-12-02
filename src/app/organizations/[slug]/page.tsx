@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Header } from "@/components/layout/header";
+import { LandingFrame } from "@/components/layout/landing-frame";
 import { OrgMark } from "@/components/organizations/org-mark";
 import { EventCover } from "@/components/events/event-cover";
 import { getI18n, localeDate, tReplace } from "@/lib/i18n";
@@ -30,43 +31,50 @@ export default async function OrganizationPage({
   if (!org) notFound();
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
-      <Header />
+    <LandingFrame>
+      <Header tone="dark" />
       <main className="mx-auto w-full max-w-5xl px-4 py-8">
-        <Link href="/organizations" className="text-sm text-gray-500 hover:text-gray-800">
+        <Link href="/organizations" className="text-sm text-white/50 hover:text-white">
           ← {t.orgs.back}
         </Link>
         <div className="mt-6 flex items-start gap-4">
           {org.logoUrl ? (
             <img src={org.logoUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
           ) : (
-            <OrgMark name={org.name} />
+            <OrgMark name={org.name} tone="dark" />
           )}
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">{org.name}</h1>
-            {org.description && <p className="mt-2 text-sm text-gray-600">{org.description}</p>}
-            <p className="mt-2 text-xs text-gray-400">
+            <h1 className="text-3xl font-bold text-white">{org.name}</h1>
+            {org.description && <p className="mt-2 text-sm text-white/60">{org.description}</p>}
+            <p className="mt-2 text-xs text-white/40">
               {tReplace(t.orgs.members, { count: org._count.members })}
               {org.contactEmail ? ` · ${t.orgs.contact}: ${org.contactEmail}` : ""}
             </p>
           </div>
         </div>
 
-        <h2 className="mb-4 mt-10 text-lg font-semibold text-gray-900">{t.nav.events}</h2>
+        <h2 className="mb-4 mt-10 text-lg font-semibold text-white">{t.nav.events}</h2>
         {org.events.length === 0 ? (
-          <p className="text-sm text-gray-500">{t.orgs.noEvents}</p>
+          <p className="text-sm text-white/50">{t.orgs.noEvents}</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {org.events.map((event) => (
               <Link
                 key={event.id}
                 href={`/events/${event.slug}`}
-                className="overflow-hidden rounded-xl border border-gray-200 bg-white hover:shadow-md"
+                className="overflow-hidden rounded-xl border border-white/10 bg-[#171818] hover:border-white/25"
               >
-                <EventCover url={event.coverImageUrl} label={t.eventDetail.photo} className="h-36 w-full" />
+                <div className="relative aspect-square w-full overflow-hidden bg-[#1a1c1c]">
+                  <EventCover
+                    url={event.coverImageUrl}
+                    label={t.eventDetail.photo}
+                    tone="dark"
+                    className="absolute inset-0 h-full w-full"
+                  />
+                </div>
                 <div className="p-4">
-                  <h3 className="font-semibold text-gray-900">{event.title}</h3>
-                  <p className="mt-1 text-sm text-gray-500">
+                  <h3 className="font-semibold text-white">{event.title}</h3>
+                  <p className="mt-1 text-sm text-white/55">
                     {formatEventDate(event.startDate, localeDate[locale])}
                     {" · "}
                     {event.location}
@@ -77,6 +85,6 @@ export default async function OrganizationPage({
           </div>
         )}
       </main>
-    </div>
+    </LandingFrame>
   );
 }

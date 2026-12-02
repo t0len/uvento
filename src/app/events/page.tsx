@@ -4,6 +4,7 @@ import { getI18n } from "@/lib/i18n";
 import { categoryLabel } from "@/lib/categories";
 import { occupiedSeatsByEvent } from "@/lib/seats";
 import { forgetExpiredReservations } from "@/lib/reservations";
+import { LandingFrame } from "@/components/layout/landing-frame";
 import { EventCatalog, type CatalogEvent } from "./event-catalog";
 
 export default async function EventsPage({
@@ -50,8 +51,8 @@ export default async function EventsPage({
     .sort((a, b) => a.label.localeCompare(b.label, locale));
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
-      <Header />
+    <LandingFrame>
+      <Header tone="dark" />
       <EventCatalog
         events={catalog}
         categories={categoryFilters}
@@ -82,6 +83,6 @@ export default async function EventsPage({
           photo: t.eventDetail.photo,
         }}
       />
-    </div>
+    </LandingFrame>
   );
 }

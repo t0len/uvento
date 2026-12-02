@@ -8,6 +8,7 @@ export type RegistrationFilters = {
   status?: string;
   event?: string;
   payment?: string;
+  feed?: string;
 };
 
 export function registrationWhere(organizationIds: string[], filters: RegistrationFilters): Prisma.RegistrationWhereInput {
@@ -61,5 +62,6 @@ export function filterQuery(filters: RegistrationFilters) {
   if (filters.status) query.set("status", filters.status);
   if (filters.event) query.set("event", filters.event);
   if (filters.payment) query.set("payment", filters.payment);
+  if (filters.feed) query.set("feed", filters.feed);
   return query;
 }

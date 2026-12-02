@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { LoadingIndicator } from "@/components/layout/loading-indicator";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import {
   LOCALE_COOKIE,
@@ -51,7 +52,13 @@ export function useI18n() {
 
 const LOCALE_MAX_AGE = 60 * 60 * 24 * 365;
 
-export function LanguageSwitcher({ compact }: { compact?: boolean }) {
+export function LanguageSwitcher({
+  compact,
+  variant = "default",
+}: {
+  compact?: boolean;
+  variant?: "default" | "dark" | "lime";
+}) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -79,19 +86,7 @@ export function LanguageSwitcher({ compact }: { compact?: boolean }) {
 
   return (
     <div ref={ref} className="relative">
-      {pending ? (
-        <div className="pointer-events-none fixed inset-x-0 top-0 z-[80]">
-          <div className="h-1 overflow-hidden bg-gray-200">
-            <div className="h-full w-1/3 bg-gray-900" style={{ animation: "uvento-nav 1s ease-in-out infinite" }} />
-          </div>
-          <div className="mt-3 flex justify-center">
-            <div className="flex items-center gap-2 rounded-full bg-gray-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              {t.common.loading}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {pending ? <LoadingIndicator label={t.common.loading} /> : null}
       <button
         type="button"
         disabled={pending}
@@ -100,16 +95,28 @@ export function LanguageSwitcher({ compact }: { compact?: boolean }) {
         aria-expanded={open}
         aria-busy={pending}
         aria-label={t.nav.language}
-        className={`inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 active:bg-gray-100 disabled:opacity-60 ${
-          compact ? "px-2 py-1.5 text-xs" : "px-2.5 py-1.5"
+        className={`inline-flex items-center gap-1 border font-medium disabled:opacity-60 ${
+          variant === "lime"
+            ? "h-9 shrink-0 rounded-[10px] border-black bg-transparent px-3 text-sm text-black hover:bg-black/5 sm:h-10 sm:px-3.5"
+            : variant === "dark"
+              ? `rounded-lg border-white/20 bg-transparent text-sm text-white hover:bg-white/10 active:bg-white/15 ${compact ? "px-2 py-1.5 text-xs" : "px-2.5 py-1.5"}`
+              : `rounded-lg border-gray-200 bg-white text-sm text-gray-700 hover:bg-gray-50 active:bg-gray-100 ${compact ? "px-2 py-1.5 text-xs" : "px-2.5 py-1.5"}`
         }`}
       >
         {pending ? (
-          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900" />
+          <span
+            className={`h-3.5 w-3.5 animate-spin rounded-full border-2 ${
+              variant === "dark"
+                ? "border-[#cfff04]/30 border-t-[#cfff04]"
+                : variant === "lime"
+                  ? "border-black/20 border-t-black"
+                  : "border-gray-300 border-t-gray-900"
+            }`}
+          />
         ) : null}
         {localeLabels[locale]}
         <svg
-          className={`h-3.5 w-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-3.5 w-3.5 opacity-70 transition-transform ${open ? "rotate-180" : ""}`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"

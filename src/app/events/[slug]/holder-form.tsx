@@ -27,7 +27,7 @@ function resizeDraft(current: ReturnType<typeof blankDraft>, count: number) {
 }
 
 const fieldClass =
-  "mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-gray-900";
+  "uvento-ink mt-1 w-full rounded-lg border border-white/15 px-3 py-2 text-sm outline-none focus:border-[#cfff04]";
 
 export function HolderForm({
   count,
@@ -110,11 +110,11 @@ export function HolderForm({
         const showForMe = Boolean(profile) && allowSelf && (Boolean(forMe[index]) || !anyForMe);
         const showTicketLabel = count > 1;
         return (
-          <div key={index} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
+          <div key={index} className="space-y-3 rounded-xl border border-white/12 bg-[#161717] p-4">
             {showTicketLabel || showForMe ? (
               <div className="flex items-center justify-between gap-3">
                 {showTicketLabel ? (
-                  <span className="text-sm font-medium text-gray-900">
+                  <span className="text-sm font-medium text-white">
                     {t.eventDetail.ticketFor.replace("{n}", String(index + 1))}
                   </span>
                 ) : (
@@ -127,8 +127,8 @@ export function HolderForm({
                     onClick={() => toggleForMe(index)}
                     className={`rounded-full px-3 py-1.5 text-sm font-medium ${
                       forMe[index]
-                        ? "bg-gray-900 text-white"
-                        : "border border-gray-300 text-gray-800 hover:bg-gray-50"
+                        ? "bg-[#cfff04] text-black"
+                        : "border border-white/20 text-white/80 hover:bg-white/10"
                     }`}
                   >
                     {t.eventDetail.forMe}
@@ -137,7 +137,7 @@ export function HolderForm({
               </div>
             ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm text-gray-600">
+              <label className="block text-sm text-white/70">
                 {t.common.name}
                 <input
                   required
@@ -148,7 +148,7 @@ export function HolderForm({
                   className={fieldClass}
                 />
               </label>
-              <label className="block text-sm text-gray-600">
+              <label className="block text-sm text-white/70">
                 {t.common.lastName}
                 <input
                   required
@@ -160,7 +160,7 @@ export function HolderForm({
                 />
               </label>
             </div>
-            <label className="block text-sm text-gray-600">
+            <label className="block text-sm text-white/70">
               {t.common.phone}
               <input
                 required
@@ -181,18 +181,14 @@ export function HolderForm({
           type="button"
           onClick={onCancel}
           disabled={pending}
-          className="text-sm text-gray-500 hover:text-gray-900 disabled:opacity-50"
+          className="text-sm text-white/50 hover:text-white disabled:opacity-50"
         >
           {t.common.back}
         </button>
         <button
           type="submit"
           disabled={pending}
-          className={
-            tone === "free"
-              ? "rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 active:scale-[0.98] disabled:opacity-50"
-              : "rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-gray-800 active:scale-[0.98] disabled:opacity-50"
-          }
+          className="rounded-xl bg-[#cfff04] px-5 py-2.5 text-sm font-semibold text-black transition hover:brightness-95 active:scale-[0.98] disabled:opacity-50"
         >
           {pending ? t.common.loading : submitLabel}
         </button>
