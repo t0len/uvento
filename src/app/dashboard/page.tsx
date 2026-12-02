@@ -93,7 +93,7 @@ export default async function DashboardPage() {
                 <Countdown target={featured.startDate?.toISOString() ?? null} label={t.dashboard.countdown} />
               </div>
               <Link
-                href={`/dashboard/events/${featured.id}`}
+                href={`/dashboard/events/${featured.id}/edit`}
                 className="mt-5 inline-flex h-[58px] items-center gap-3 rounded-[10px] border border-black bg-[#cfff04] px-5 text-[22px] font-semibold text-black hover:brightness-95"
               >
                 {t.dashboard.manageEvent}

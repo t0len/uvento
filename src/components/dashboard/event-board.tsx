@@ -94,7 +94,7 @@ export function EventBoard({ cards }: { cards: DashboardEventCard[] }) {
             return (
               <Link
                 key={card.id}
-                href={`/dashboard/events/${card.id}`}
+                href={`/dashboard/events/${card.id}/edit`}
                 className="block w-full rounded-2xl border border-[#d5d5d5] bg-white transition hover:border-[#012d6a]"
                 style={{ padding: "18px 20px" }}
               >

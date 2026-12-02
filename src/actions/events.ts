@@ -77,10 +77,10 @@ export async function createEvent(formData: FormData) {
   const badClock = clockError(formData);
   if (badClock) return { error: explain(t, badClock) };
   const dates = eventDates(formData);
-  const parsed = readEventForm(formData, dates.startDate, dates.endDate);
+  const publishing = formData.get("intent") === "publish";
+  const parsed = readEventForm(formData, dates.startDate, dates.endDate, { draft: !publishing });
   if ("error" in parsed) return { error: explain(t, parsed.error) };
   const draft = parsed.data;
-  const publishing = formData.get("intent") === "publish";
   if (publishing) {
     const gaps = publishGaps(draft);
     if (gaps.length > 0) return { error: explainAll(t, gaps) };
@@ -138,7 +138,7 @@ export async function createEvent(formData: FormData) {
 
   revalidatePath("/dashboard/events");
   revalidatePath("/events");
-  redirect(`/dashboard/events/${event.id}`);
+  redirect(`/dashboard/events/${event.id}/edit`);
 }
 
 export async function updateEvent(eventId: string, formData: FormData) {
@@ -226,7 +226,7 @@ export async function updateEvent(eventId: string, formData: FormData) {
   if (coverImageUrl) {
     await deleteEventImage(event.coverImageUrl);
   }
-  redirect(`/dashboard/events/${eventId}`);
+  redirect(`/dashboard/events/${eventId}/edit`);
 }
 
 export async function publishEvent(eventId: string) {

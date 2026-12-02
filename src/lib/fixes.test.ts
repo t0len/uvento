@@ -183,6 +183,12 @@ test("a free or open event does not keep a typed ticket price", () => {
     readEventForm(fields({ title: "Workshop", participationType: "PAID", price: "2000", capacity: "0" })),
     { error: "capacityRequired" },
   );
+  const draft = readEventForm(fields({ title: "Workshop", participationType: "FREE", capacity: "" }), "", "", {
+    draft: true,
+  });
+  assert.ok("data" in draft);
+  if ("data" in draft) assert.equal(draft.data.capacity, null);
+
   const openEmpty = readEventForm(fields({ title: "Workshop", participationType: "OPEN", capacity: "" }));
   assert.ok("data" in openEmpty);
   if ("data" in openEmpty) assert.equal(openEmpty.data.capacity, null);

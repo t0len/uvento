@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { personName } from "@/lib/person";
 import { prisma } from "@/lib/prisma";
@@ -23,6 +24,7 @@ export default async function DashboardLayout({
     : [];
 
   return (
+    <Suspense>
     <DashboardShell
       user={{
         name: personName(user) || t.common.user,
@@ -40,5 +42,6 @@ export default async function DashboardLayout({
     >
       {children}
     </DashboardShell>
+    </Suspense>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Inter } from "next/font/google";
 import { LanguageSwitcher } from "@/components/i18n/i18n-provider";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -34,6 +34,7 @@ export function DashboardShell({
 }) {
   const { t } = useI18n();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
   const switcherRef = useRef<HTMLDivElement>(null);
@@ -62,7 +63,8 @@ export function DashboardShell({
       new Date(event.endDate).getTime() >= now,
   );
   const latest = [...events].reverse().find((event) => event.status === "PUBLISHED") ?? events.at(-1);
-  const selected = events.find((event) => event.id === eventMatch?.[1]) ?? upcoming ?? latest;
+  const selectedId = eventMatch?.[1] ?? searchParams.get("event");
+  const selected = events.find((event) => event.id === selectedId) ?? upcoming ?? latest;
 
   const items = [
     {
@@ -80,14 +82,6 @@ export function DashboardShell({
       iconDark: "/dashboard/blacklist-dark.png",
       active: pathname.startsWith("/dashboard/blocked"),
       group: "workspace" as const,
-    },
-    {
-      href: selected ? `/dashboard/events/${selected.id}` : "/dashboard",
-      label: t.dashboard.overview,
-      iconLight: "/dashboard/overview-light.png",
-      iconDark: "/dashboard/overview-dark.png",
-      active: /^\/dashboard\/events\/(?!new(?:\/|$))/.test(pathname),
-      group: "event" as const,
     },
     {
       href: "/dashboard/registrations",
@@ -181,7 +175,7 @@ export function DashboardShell({
                   return (
                     <li key={event.id}>
                       <Link
-                        href={`/dashboard/events/${event.id}`}
+                        href={`/dashboard/registrations?event=${event.id}`}
                         className={
                           current
                             ? "block truncate bg-[#cfff04] font-medium text-black"

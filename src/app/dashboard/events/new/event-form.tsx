@@ -506,6 +506,7 @@ export function EventForm({
               type="submit"
               name="intent"
               value="draft"
+              formNoValidate
               disabled={isPending || compressing || Boolean(startProblem || endProblem)}
               className={draftButton}
               style={{ height: 34 }}

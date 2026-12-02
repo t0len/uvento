@@ -7,6 +7,7 @@ export function RegistrationToolbar({
   attendance,
   payment,
   feed,
+  event,
   searchLabel,
   allStatuses,
   attendanceLabel,
@@ -22,6 +23,7 @@ export function RegistrationToolbar({
   attendance?: string;
   payment?: string;
   feed?: string;
+  event?: string;
   searchLabel: string;
   allStatuses: string;
   attendanceLabel: string;
@@ -38,6 +40,7 @@ export function RegistrationToolbar({
     <form action="/dashboard/registrations" className="mt-5 flex w-full flex-wrap items-center" style={{ gap: 12 }}>
       {payment ? <input type="hidden" name="payment" value={payment} /> : null}
       {feed ? <input type="hidden" name="feed" value={feed} /> : null}
+      {event ? <input type="hidden" name="event" value={event} /> : null}
       <input
         type="text"
         name="q"

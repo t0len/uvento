@@ -10,10 +10,12 @@ export function EventActions({
   eventId,
   status,
   canDelete,
+  showEdit = true,
 }: {
   eventId: string;
   status: string;
   canDelete: boolean;
+  showEdit?: boolean;
 }) {
   const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
@@ -30,12 +32,14 @@ export function EventActions({
   return (
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:items-end">
       <div className="flex flex-wrap gap-2 sm:justify-end">
-        <Link
-          href={`/dashboard/events/${eventId}/edit`}
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
-        >
-          {t.dashboard.edit}
-        </Link>
+        {showEdit ? (
+          <Link
+            href={`/dashboard/events/${eventId}/edit`}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+          >
+            {t.dashboard.edit}
+          </Link>
+        ) : null}
         {canPublishStatus(status) && (
           <button
             onClick={() => handleAction(publishEvent)}

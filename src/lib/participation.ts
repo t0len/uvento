@@ -30,6 +30,7 @@ export function readEventForm(
   formData: FormData,
   startRaw = clean(formData.get("startDate")),
   endRaw = clean(formData.get("endDate")),
+  options?: { draft?: boolean },
 ): { error: string } | { data: EventDraftInput } {
   const title = clean(formData.get("title"));
   if (title.length < 3) return { error: "titleShort" };
@@ -62,7 +63,7 @@ export function readEventForm(
 
   const price = participationType === "PAID" ? (priceParsed.value ?? 0) : 0;
   const capacity = participationType === "OPEN" ? null : capacityParsed.value;
-  if (participationType !== "OPEN" && (capacity == null || capacity < 1)) {
+  if (!options?.draft && participationType !== "OPEN" && (capacity == null || capacity < 1)) {
     return { error: "capacityRequired" };
   }
 

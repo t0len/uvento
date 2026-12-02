@@ -17,6 +17,7 @@ export type RegistrationListItem = {
   checkedIn: boolean;
   registrationId: string;
   blocked: boolean;
+  showBlock: boolean;
   userId: string;
   organizationId: string;
   buyerName: string;
@@ -125,6 +126,7 @@ export function RegistrationBrowser({
         attendance={filters.attendance}
         payment={filters.payment}
         feed={filters.feed}
+        event={filters.event}
         searchLabel={t.dashboard.searchAttendees}
         allStatuses={t.dashboard.allStatuses}
         attendanceLabel={t.dashboard.attendance}
@@ -214,19 +216,20 @@ export function RegistrationBrowser({
                   <td className="px-4 py-3 text-black" style={{ whiteSpace: "nowrap" }}>
                     {row.checkedIn ? t.dashboard.attended : t.dashboard.notAttended}
                   </td>
-                  <td className="px-4 py-3" style={{ whiteSpace: "nowrap" }}>
-                    {row.blocked ? (
-                      <BlockAction
-                        appearance="registration"
-                        userId={row.userId}
-                        organizationId={row.organizationId}
-                        blocked
-                        name={row.buyerName}
-                        email={row.buyerEmail}
-                      />
-                    ) : row.canCancel ? (
-                      <CancelRegistrationButton registrationId={row.registrationId} />
-                    ) : null}
+                  <td className="px-4 py-3" style={{ whiteSpace: "nowrap", textAlign: "center" }}>
+                    <div className="inline-flex items-center justify-center" style={{ gap: 8 }}>
+                      {row.showBlock ? (
+                        <BlockAction
+                          appearance="registration"
+                          userId={row.userId}
+                          organizationId={row.organizationId}
+                          blocked={row.blocked}
+                          name={row.buyerName}
+                          email={row.buyerEmail}
+                        />
+                      ) : null}
+                      {row.canCancel ? <CancelRegistrationButton registrationId={row.registrationId} /> : null}
+                    </div>
                   </td>
                 </tr>
               ))}

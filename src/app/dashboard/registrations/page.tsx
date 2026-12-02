@@ -78,6 +78,7 @@ export default async function DashboardRegistrationsPage({
         checkedIn: person.checkedIn,
         registrationId: reg.id,
         blocked,
+        showBlock: Boolean(account && reg.user.id !== user.id),
         userId: reg.user.id,
         organizationId: reg.event.organizationId,
         buyerName: personName(reg.user),
