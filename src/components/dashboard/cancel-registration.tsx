@@ -12,7 +12,7 @@ export function CancelRegistrationButton({ registrationId }: { registrationId: s
   const [pending, startTransition] = useTransition();
 
   return (
-    <span className="inline-flex flex-col items-start">
+    <span className="inline-flex w-full flex-col items-stretch">
       <button
         type="button"
         disabled={pending}
@@ -27,12 +27,16 @@ export function CancelRegistrationButton({ registrationId }: { registrationId: s
             router.refresh();
           });
         }}
-        className="inline-flex shrink-0 items-center justify-center rounded-[10px] border border-[#f9d9d9] bg-white text-[#bc1515] hover:bg-[#fff5f5] disabled:opacity-60"
-        style={{ height: 32, padding: "0 12px", whiteSpace: "nowrap", lineHeight: "20px", fontSize: 14 }}
+        className="inline-flex items-center justify-center rounded-[8px] border border-[#f9d9d9] bg-white text-[#bc1515] hover:bg-[#fff5f5] disabled:opacity-60"
+        style={{ height: 28, padding: "0 8px", lineHeight: "16px", fontSize: 12, whiteSpace: "nowrap" }}
       >
-        {t.events.cancelRegistration}
+        {t.dashboard.cancel}
       </button>
-      {error ? <span className="mt-1 max-w-40 text-xs text-[#bc1515]">{error}</span> : null}
+      {error ? (
+        <span className="mt-1 text-left text-[11px] leading-snug text-[#bc1515]" style={{ maxWidth: 132 }}>
+          {error}
+        </span>
+      ) : null}
     </span>
   );
 }
