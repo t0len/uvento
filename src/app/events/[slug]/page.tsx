@@ -9,6 +9,7 @@ import { getI18n, localeDate, tReplace } from "@/lib/i18n";
 import { formatEventDate, formatEventTime, formatKzt } from "@/lib/format";
 import { forgetExpiredReservations } from "@/lib/reservations";
 import { categoryLabel } from "@/lib/categories";
+import { latestOpenPayment } from "@/lib/payments";
 import { occupiedSeats } from "@/lib/seats";
 import { hasSelfTicket } from "@/lib/tickets";
 import { RegisterButton } from "./register-button";
@@ -48,7 +49,7 @@ export default async function EventDetailPage({
     userRegistration = await prisma.registration.findUnique({
       where: { userId_eventId: { userId: session.user.id!, eventId: event.id } },
       include: {
-        payments: { select: { status: true, quantity: true, reservedUntil: true } },
+        payments: { select: { status: true, quantity: true, reservedUntil: true, createdAt: true } },
         tickets: { select: { position: true, holderName: true, holderLastName: true, holderPhone: true } },
       },
     });
@@ -68,12 +69,7 @@ export default async function EventDetailPage({
       : 1;
   const pendingExtra =
     activeRegistration && buyingExisting
-      ? activeRegistration.payments
-          .filter(
-            (payment) =>
-              payment.status === "PENDING" && (!payment.reservedUntil || payment.reservedUntil >= new Date()),
-          )
-          .reduce((sum, payment) => sum + payment.quantity, 0)
+      ? (latestOpenPayment(activeRegistration.payments)?.quantity ?? 0)
       : 0;
   const isCancelled = event.status === "CANCELLED";
   const isPast = event.endDate ? event.endDate < new Date() : false;

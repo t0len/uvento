@@ -34,3 +34,40 @@ export function completedRevenue(payments: { status: PaymentStatus; amount: numb
 export function hasCompletedPayment(payments: { status: PaymentStatus }[]) {
   return payments.some((payment) => payment.status === "COMPLETED");
 }
+
+/** The pending charge checkout will take: the newest hold that is still open. */
+export function latestOpenPayment<T extends { status: string; reservedUntil?: Date | null; createdAt: Date }>(
+  payments: T[],
+  now = new Date(),
+) {
+  return (
+    payments
+      .filter(
+        (payment) =>
+          payment.status === "PENDING" &&
+          (payment.reservedUntil == null || payment.reservedUntil >= now),
+      )
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null
+  );
+}
+
+/**
+ * Tickets the price box should multiply.
+ * An extra purchase shows only the new tickets. Already owned tickets stay out of that total,
+ * including the moment the pending flag flips before the server sends the new hold.
+ */
+export function displayedChargeCount(input: {
+  buyingMore: boolean;
+  showStepper: boolean;
+  pendingPayment: boolean;
+  pendingExtra: number;
+  quantity: number;
+  owned: number;
+  booked: boolean;
+}) {
+  const adding = input.buyingMore && (input.showStepper || input.pendingExtra > 0 || input.pendingPayment);
+  if (!adding) return input.booked ? input.owned : input.quantity;
+  if (input.showStepper) return input.quantity;
+  if (input.pendingExtra > 0) return input.pendingExtra;
+  return input.quantity;
+}

@@ -3,6 +3,7 @@ import { after, test } from "node:test";
 import { PrismaClient } from "@prisma/client";
 import { reasonForBlacklistAction, visibleBlockReason } from "@/lib/block-reason";
 import { activeTicketCount } from "@/lib/format";
+import { displayedChargeCount, latestOpenPayment } from "@/lib/payments";
 import { canCancelStatus, canPublishStatus, publishGaps, readEventForm } from "@/lib/participation";
 import { registrationWhere } from "@/lib/registration-filters";
 import {
@@ -10,6 +11,7 @@ import {
   listStatus,
   personStatus,
   registrationListRows,
+  personMatchesQuery,
   registrationPeople,
   registrationTotal,
 } from "@/lib/registration-people";
@@ -184,6 +186,56 @@ test("a free or open event does not keep a typed ticket price", () => {
   const openEmpty = readEventForm(fields({ title: "Workshop", participationType: "OPEN", capacity: "" }));
   assert.ok("data" in openEmpty);
   if ("data" in openEmpty) assert.equal(openEmpty.data.capacity, null);
+});
+
+test("search matches each typed character of a person's name, email, or phone", () => {
+  const person = { name: "Aruzhan Gazhbek", phone: "+77777777777", email: null };
+  assert.equal(personMatchesQuery(person, ""), true);
+  assert.equal(personMatchesQuery(person, "g"), true);
+  assert.equal(personMatchesQuery(person, "Gazh"), true);
+  assert.equal(personMatchesQuery(person, "7777"), true);
+  assert.equal(personMatchesQuery(person, "some"), false);
+});
+
+test("an extra ticket shows its own price, not the tickets already bought", () => {
+  const ownedTwo = {
+    buyingMore: true,
+    showStepper: false,
+    pendingPayment: true,
+    quantity: 1,
+    owned: 2,
+    booked: true,
+  };
+  assert.equal(displayedChargeCount({ ...ownedTwo, pendingExtra: 0 }), 1);
+  assert.equal(displayedChargeCount({ ...ownedTwo, pendingExtra: 1 }), 1);
+  assert.equal(
+    displayedChargeCount({ ...ownedTwo, pendingPayment: false, pendingExtra: 0, showStepper: true }),
+    1,
+  );
+  assert.equal(
+    displayedChargeCount({
+      buyingMore: false,
+      showStepper: false,
+      pendingPayment: false,
+      pendingExtra: 0,
+      quantity: 2,
+      owned: 2,
+      booked: true,
+    }),
+    2,
+  );
+
+  const now = new Date("2026-12-02T12:00:00.000Z");
+  const open = latestOpenPayment(
+    [
+      { status: "COMPLETED", quantity: 2, amount: 10000, reservedUntil: null, createdAt: new Date("2026-12-01T12:00:00.000Z") },
+      { status: "PENDING", quantity: 1, amount: 5000, reservedUntil: new Date("2026-12-02T12:10:00.000Z"), createdAt: new Date("2026-12-02T11:00:00.000Z") },
+      { status: "PENDING", quantity: 1, amount: 5000, reservedUntil: null, createdAt: new Date("2026-12-02T11:30:00.000Z") },
+    ],
+    now,
+  );
+  assert.equal(open?.quantity, 1);
+  assert.equal(open?.amount, 5000);
 });
 
 test("a cancelled event can be published again, and a published one can be cancelled", () => {

@@ -2,6 +2,7 @@
 
 export function RegistrationToolbar({
   q,
+  onQueryChange,
   status,
   attendance,
   payment,
@@ -16,6 +17,7 @@ export function RegistrationToolbar({
   statuses,
 }: {
   q?: string;
+  onQueryChange: (value: string) => void;
   status?: string;
   attendance?: string;
   payment?: string;
@@ -39,8 +41,9 @@ export function RegistrationToolbar({
       <input
         type="text"
         name="q"
-        defaultValue={q}
+        value={q ?? ""}
         placeholder={searchLabel}
+        onChange={(event) => onQueryChange(event.target.value)}
         className={field}
         style={{ height: 40, width: 210, padding: "0 14px" }}
       />

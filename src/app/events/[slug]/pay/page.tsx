@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { Header } from "@/components/layout/header";
 import { LandingFrame } from "@/components/layout/landing-frame";
+import { latestOpenPayment } from "@/lib/payments";
 import { forgetExpiredReservations } from "@/lib/reservations";
 import { PayScreen } from "./pay-screen";
 
@@ -28,9 +29,7 @@ export default async function PayPage({
     include: { payments: { orderBy: { createdAt: "desc" } } },
   });
   const now = new Date();
-  const pendingPayment = registration?.payments.find(
-    (item) => item.status === "PENDING" && (!item.reservedUntil || item.reservedUntil >= now),
-  );
+  const pendingPayment = registration ? latestOpenPayment(registration.payments, now) : null;
   const addon = registration?.status === "CONFIRMED" || registration?.status === "CHECKED_IN";
   const initialHold =
     registration?.status === "PENDING" &&

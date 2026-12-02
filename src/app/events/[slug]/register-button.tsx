@@ -6,6 +6,7 @@ import { addTickets, cancelRegistration, registerForEvent, updatePendingTickets 
 import Link from "next/link";
 import { useI18n } from "@/components/i18n/i18n-provider";
 import { countTickets, formatKzt } from "@/lib/format";
+import { displayedChargeCount } from "@/lib/payments";
 import { HolderForm, type HolderDraft } from "./holder-form";
 import { ActionError } from "@/components/blacklist/action-error";
 
@@ -96,8 +97,16 @@ export function RegisterButton({
     !isCancelled &&
     (!booked || editingUnpaid || (buyingMore && !pendingPayment && hasRoom));
   const holderCount = editingUnpaid ? Math.max(quantity - owned, 0) : quantity;
-  const adding = buyingMore && (showStepper || pendingExtra > 0);
-  const chargeCount = adding ? (showStepper ? quantity : pendingExtra) : booked ? owned : quantity;
+  const chargeCount = displayedChargeCount({
+    buyingMore,
+    showStepper,
+    pendingPayment,
+    pendingExtra,
+    quantity,
+    owned,
+    booked,
+  });
+  const adding = buyingMore && (showStepper || pendingExtra > 0 || pendingPayment);
   const totalLabel = formatKzt(price * chargeCount, t.common.free, locale);
   const canAdd = showStepper && (max == null || quantity < max);
   const canRemove = showStepper && quantity > 1;

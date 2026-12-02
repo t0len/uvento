@@ -79,6 +79,25 @@ export function droppedHold(registrationStatus: string, eventStatus: string) {
   return registrationStatus === "CANCELLED" && eventStatus !== "CANCELLED";
 }
 
+/** Substring match on the visible person, updated on every typed character. */
+export function personMatchesQuery(
+  person: { name: string; phone: string | null; email: string | null },
+  q?: string,
+) {
+  const query = q?.trim().toLowerCase();
+  if (!query) return true;
+  const phone = person.phone ?? "";
+  if (
+    person.name.toLowerCase().includes(query) ||
+    (person.email ?? "").toLowerCase().includes(query) ||
+    phone.toLowerCase().includes(query)
+  ) {
+    return true;
+  }
+  const digits = query.replace(/\D/g, "");
+  return Boolean(digits) && phone.replace(/\D/g, "").includes(digits);
+}
+
 export function registrationListRows<T extends RegistrationLike>(registrations: T[]) {
   return registrations.flatMap((registration) => {
     const people = registrationPeople(registration);

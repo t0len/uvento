@@ -501,6 +501,18 @@ export function EventForm({
           </button>
         ) : null}
         <div className="flex flex-wrap items-center justify-end gap-3" style={{ marginLeft: "auto", justifyContent: "flex-end" }}>
+          {!eventId ? (
+            <button
+              type="submit"
+              name="intent"
+              value="draft"
+              disabled={isPending || compressing || Boolean(startProblem || endProblem)}
+              className={draftButton}
+              style={{ height: 34 }}
+            >
+              {t.dashboard.saveDraft}
+            </button>
+          ) : null}
           {step < steps.length - 1 ? (
             <button key="next" type="button" onClick={goNext} disabled={clockBlocked} className={nextButton} style={{ height: 34 }}>
               {t.dashboard.stepNext}
@@ -528,18 +540,6 @@ export function EventForm({
               {isPending ? t.dashboard.formCreating : t.dashboard.publishEvent}
             </button>
           )}
-          {!eventId ? (
-            <button
-              type="submit"
-              name="intent"
-              value="draft"
-              disabled={isPending || compressing || Boolean(startProblem || endProblem)}
-              className={draftButton}
-              style={{ height: 34 }}
-            >
-              {t.dashboard.saveDraft}
-            </button>
-          ) : null}
           {step === steps.length - 1 ? (
             <button type="button" onClick={openPreview} className={backButton} style={{ height: 34 }}>
               {t.dashboard.preview}

@@ -3,7 +3,7 @@ import { getI18n } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 import { membershipOrganizations } from "@/lib/organizations";
 import { displayPayment } from "@/lib/payments";
-import { droppedHold, listStatus, registrationPeople } from "@/lib/registration-people";
+import { droppedHold, listStatus, personMatchesQuery, registrationPeople } from "@/lib/registration-people";
 import { filterQuery, matchesAttendance, registrationWhere } from "@/lib/registration-filters";
 import { workbookFile } from "@/lib/xlsx-file";
 
@@ -56,7 +56,12 @@ export async function GET(request: Request) {
   ];
   const rows = registrations.flatMap((reg) =>
     registrationPeople(reg)
-      .filter((person) => !droppedHold(reg.status, reg.event.status) && matchesAttendance(person.checkedIn, filters.attendance))
+      .filter(
+        (person) =>
+          !droppedHold(reg.status, reg.event.status) &&
+          matchesAttendance(person.checkedIn, filters.attendance) &&
+          personMatchesQuery(person, filters.q),
+      )
       .map((person) => {
       const status = listStatus(reg.status, reg.event.status);
       const statusText =
