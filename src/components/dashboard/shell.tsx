@@ -23,10 +23,12 @@ export type ShellEvent = {
 
 export function DashboardShell({
   user,
+  organizationName,
   events,
   children,
 }: {
   user: { name: string; email: string; role: string };
+  organizationName: string;
   events: ShellEvent[];
   children: React.ReactNode;
 }) {
@@ -80,7 +82,7 @@ export function DashboardShell({
       group: "workspace" as const,
     },
     {
-      href: selected ? `/dashboard/events/${selected.id}` : "/dashboard/events",
+      href: selected ? `/dashboard/events/${selected.id}` : "/dashboard",
       label: t.dashboard.overview,
       iconLight: "/dashboard/overview-light.png",
       iconDark: "/dashboard/overview-dark.png",
@@ -210,7 +212,7 @@ export function DashboardShell({
           <div className="mt-2 px-1">
             <UserMenu
               appearance="lime"
-              label={t.dashboard.badge}
+              label={organizationName || user.name}
               menuPlacement="up"
               name={user.name}
               email={user.email}

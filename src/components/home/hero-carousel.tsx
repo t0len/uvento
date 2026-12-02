@@ -8,7 +8,7 @@ export type HeroSlide = {
   href: string;
   title: string;
   subtitle: string;
-  image: string;
+  image: string | null;
   cta: string;
 };
 
@@ -50,15 +50,25 @@ export function HeroCarousel({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {slides.map((slide, slideIndex) => (
-        <img
-          key={slide.id}
-          src={slide.image}
-          alt={slideIndex === index ? slide.title || imageAlt : ""}
-          className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
-          style={{ opacity: slideIndex === index ? 1 : 0 }}
-        />
-      ))}
+      {slides.map((slide, slideIndex) =>
+        slide.image ? (
+          <img
+            key={slide.id}
+            src={slide.image}
+            alt={slideIndex === index ? slide.title || imageAlt : ""}
+            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+            style={{ opacity: slideIndex === index ? 1 : 0 }}
+          />
+        ) : (
+          <div
+            key={slide.id}
+            className="absolute inset-0 bg-[#1a1c1c] transition-opacity duration-500"
+            style={{ opacity: slideIndex === index ? 1 : 0 }}
+          >
+            <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(207,255,4,0.18),transparent_62%)]" />
+          </div>
+        ),
+      )}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/75" />
       <div
         className={`${titleClassName} relative flex min-h-[260px] flex-col items-center justify-end px-4 pt-12 pb-6 text-center sm:min-h-[300px] sm:px-14 sm:pb-7`}

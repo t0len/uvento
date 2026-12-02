@@ -66,20 +66,20 @@ export function QRTicket({
   }
 
   if (!qrUrl) {
-    return <div className="aspect-square w-full max-w-[240px] animate-pulse rounded-lg bg-gray-100" />;
+    return <div className="aspect-square w-full max-w-[240px] animate-pulse rounded-xl bg-white/10" />;
   }
 
   return (
     <div className={`flex flex-col items-center ${used ? "opacity-60" : ""}`}>
-      <img src={qrUrl} alt={`QR ticket for ${eventTitle}`} className="h-auto w-full max-w-[220px] rounded-lg" />
-      {hint ? <span className="mt-2 text-sm font-medium text-gray-700">{hint}</span> : null}
-      {caption ? <span className="mt-1 text-xs text-gray-400">{caption}</span> : null}
-      {used && usedLabel ? <span className="mt-1 text-xs text-gray-500">{usedLabel}</span> : null}
+      <img src={qrUrl} alt={`QR ticket for ${eventTitle}`} className="h-auto w-full max-w-[220px] rounded-xl bg-white p-2" />
+      {hint ? <span className="mt-2 text-sm font-medium text-white">{hint}</span> : null}
+      {caption ? <span className="mt-1 text-center text-xs text-white/45">{caption}</span> : null}
+      {used && usedLabel ? <span className="mt-1 text-xs text-white/55">{usedLabel}</span> : null}
       <button
         type="button"
         onClick={share}
         disabled={sharing}
-        className="mt-3 w-full rounded-lg border border-gray-300 bg-white py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+        className="mt-3 w-full rounded-xl border border-white/20 py-2 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-50"
       >
         {shareLabel}
       </button>

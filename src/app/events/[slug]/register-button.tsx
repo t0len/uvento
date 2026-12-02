@@ -32,6 +32,7 @@ export function RegisterButton({
   spotsLeft,
   existingQuantity,
   initialQuantity = 1,
+  pendingExtra = 0,
   participationType,
   slug,
   hasPendingPayment,
@@ -50,6 +51,7 @@ export function RegisterButton({
   spotsLeft: number | null;
   existingQuantity: number;
   initialQuantity?: number;
+  pendingExtra?: number;
   participationType: "OPEN" | "FREE" | "PAID";
   slug: string;
   hasPendingPayment: boolean;
@@ -94,7 +96,9 @@ export function RegisterButton({
     !isCancelled &&
     (!booked || editingUnpaid || (buyingMore && !pendingPayment && hasRoom));
   const holderCount = editingUnpaid ? Math.max(quantity - owned, 0) : quantity;
-  const totalLabel = formatKzt(price * (showStepper ? quantity : booked ? owned : quantity), t.common.free, locale);
+  const adding = buyingMore && (showStepper || pendingExtra > 0);
+  const chargeCount = adding ? (showStepper ? quantity : pendingExtra) : booked ? owned : quantity;
+  const totalLabel = formatKzt(price * chargeCount, t.common.free, locale);
   const canAdd = showStepper && (max == null || quantity < max);
   const canRemove = showStepper && quantity > 1;
   const ctaClass =
@@ -234,12 +238,14 @@ export function RegisterButton({
           ) : (
             <p className="text-lg font-semibold tabular-nums text-[#cfff04]">{totalLabel}</p>
           )}
-          {booked && owned > 0 && !showStepper ? (
+          {adding ? (
+            <p className="mt-1 text-xs text-white/45">{countTickets(chargeCount, locale)}</p>
+          ) : booked && owned > 0 && !showStepper ? (
             <p className="mt-1 text-xs text-white/45">{countTickets(owned, locale)}</p>
           ) : null}
-          {!freeEvent && price > 0 && showStepper && quantity > 1 ? (
+          {!freeEvent && price > 0 && chargeCount > 1 && (showStepper || adding) ? (
             <p className="text-xs text-white/45">
-              {formatKzt(price, t.common.free, locale)} × {quantity}
+              {formatKzt(price, t.common.free, locale)} × {chargeCount}
             </p>
           ) : null}
         </div>

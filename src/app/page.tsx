@@ -75,7 +75,7 @@ export default async function HomePage() {
           href: `/events/${event.slug}`,
           title: event.title,
           subtitle: event.shortDescription?.trim() || event.description.trim(),
-          image: event.coverImageUrl || "/landing/hero.png",
+          image: event.coverImageUrl,
           cta: t.home.buyTickets,
         }))
       : [

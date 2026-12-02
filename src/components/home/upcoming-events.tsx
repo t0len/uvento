@@ -23,7 +23,7 @@ const glows = [
 ] as const;
 
 function pillClass(slug: string) {
-  if (slug === "party") return "bg-black text-[#cfff04]";
+  if (slug === "party" || slug === "sport") return "bg-black text-[#cfff04]";
   if (slug === "conference") return "bg-white font-semibold text-[#012d6a]";
   return "bg-white text-black";
 }

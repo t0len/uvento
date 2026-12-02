@@ -310,7 +310,8 @@ export async function deleteEvent(eventId: string) {
   await prisma.event.delete({ where: { id: eventId } });
   await deleteEventImage(event.coverImageUrl);
 
+  revalidatePath("/dashboard");
   revalidatePath("/dashboard/events");
   revalidatePath("/events");
-  redirect("/dashboard/events");
+  redirect("/dashboard");
 }

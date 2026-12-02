@@ -115,7 +115,6 @@ export function UserMenu({
                 label={t.menu.organizerDashboard}
                 highlight
               />
-              <MenuLink href="/my/tickets" onClick={() => setOpen(false)} label={t.menu.myTickets} />
               <MenuLink href="/my/settings" onClick={() => setOpen(false)} label={t.menu.settings} />
             </div>
           )}

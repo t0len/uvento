@@ -29,6 +29,7 @@ export default async function DashboardLayout({
         email: user.email,
         role: user.role,
       }}
+      organizationName={organizations.map((org) => org.name).join(", ")}
       events={events.map((event) => ({
         id: event.id,
         title: event.title,

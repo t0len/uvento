@@ -166,7 +166,12 @@ export function QrScanner({
 
       {running && (
         <div>
-          <video ref={videoRef} muted playsInline className="w-full max-w-sm rounded-xl bg-black" />
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            className="h-36 w-full max-w-sm rounded-xl bg-black object-cover sm:h-52"
+          />
           <p className="mt-2 text-sm text-gray-500">{t.dashboard.scanHint}</p>
         </div>
       )}

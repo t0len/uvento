@@ -48,7 +48,7 @@ export default async function EventDetailPage({
     userRegistration = await prisma.registration.findUnique({
       where: { userId_eventId: { userId: session.user.id!, eventId: event.id } },
       include: {
-        payments: { select: { status: true, reservedUntil: true } },
+        payments: { select: { status: true, quantity: true, reservedUntil: true } },
         tickets: { select: { position: true, holderName: true, holderLastName: true, holderPhone: true } },
       },
     });
@@ -57,9 +57,24 @@ export default async function EventDetailPage({
   const taken = await occupiedSeats(event.id);
   const spotsLeft = event.capacity == null ? null : event.capacity - taken;
   const requestedTickets = Number(tickets);
-  const initialQuantity = Number.isInteger(requestedTickets) && requestedTickets > 0 ? requestedTickets : 1;
   const activeRegistration =
     userRegistration && userRegistration.status !== "CANCELLED" ? userRegistration : null;
+  const buyingExisting =
+    activeRegistration?.status === "CONFIRMED" || activeRegistration?.status === "CHECKED_IN";
+  const initialQuantity = buyingExisting
+    ? 1
+    : Number.isInteger(requestedTickets) && requestedTickets > 0
+      ? requestedTickets
+      : 1;
+  const pendingExtra =
+    activeRegistration && buyingExisting
+      ? activeRegistration.payments
+          .filter(
+            (payment) =>
+              payment.status === "PENDING" && (!payment.reservedUntil || payment.reservedUntil >= new Date()),
+          )
+          .reduce((sum, payment) => sum + payment.quantity, 0)
+      : 0;
   const isCancelled = event.status === "CANCELLED";
   const isPast = event.endDate ? event.endDate < new Date() : false;
   const startLabel = formatEventDate(event.startDate, localeDate[locale]);
@@ -150,6 +165,7 @@ export default async function EventDetailPage({
             spotsLeft={spotsLeft}
             existingQuantity={activeRegistration?.quantity ?? 1}
             initialQuantity={initialQuantity}
+            pendingExtra={pendingExtra}
             participationType={event.participationType}
             slug={event.slug}
             buyer={

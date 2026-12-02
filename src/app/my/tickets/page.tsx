@@ -1,4 +1,5 @@
-import { requireAuth } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { homePathForRole, requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getI18n, localeDate } from "@/lib/i18n";
 import { errorText } from "@/lib/error-text";
@@ -14,6 +15,7 @@ export default async function MyTicketsPage({
   searchParams: Promise<{ session_id?: string }>;
 }) {
   const user = await requireAuth();
+  if (user.role !== "STUDENT") redirect(homePathForRole(user.role));
   const { locale, t } = await getI18n();
   const { session_id: sessionId } = await searchParams;
   let paymentNotice: string | null = null;
@@ -82,9 +84,9 @@ export default async function MyTicketsPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900">{t.myTickets.title}</h1>
-      {paymentNotice ? <p className="mt-4 text-sm text-red-600">{paymentNotice}</p> : null}
-      <p className="mt-1 text-sm text-gray-500">
+      <h1 className="text-2xl font-semibold tracking-tight text-white">{t.myTickets.title}</h1>
+      {paymentNotice ? <p className="mt-4 text-sm text-red-300">{paymentNotice}</p> : null}
+      <p className="mt-1 text-sm text-white/55">
         {tickets.length === 0 ? t.myTickets.subtitle : countTickets(activeCount, locale)}
       </p>
       <TicketList tickets={tickets} />

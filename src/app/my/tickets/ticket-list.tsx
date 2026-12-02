@@ -43,7 +43,7 @@ export function TicketList({ tickets }: { tickets: TicketItem[] }) {
           type="button"
           onClick={() => setTab("upcoming")}
           className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-            tab === "upcoming" ? "bg-gray-900 text-white" : "bg-white text-gray-600 ring-1 ring-gray-200"
+            tab === "upcoming" ? "bg-[#cfff04] text-black" : "bg-white/10 text-white/75"
           }`}
         >
           {t.myTickets.upcoming}
@@ -52,7 +52,7 @@ export function TicketList({ tickets }: { tickets: TicketItem[] }) {
           type="button"
           onClick={() => setTab("past")}
           className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-            tab === "past" ? "bg-gray-900 text-white" : "bg-white text-gray-600 ring-1 ring-gray-200"
+            tab === "past" ? "bg-[#cfff04] text-black" : "bg-white/10 text-white/75"
           }`}
         >
           {t.myTickets.past}
@@ -60,27 +60,31 @@ export function TicketList({ tickets }: { tickets: TicketItem[] }) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="mt-10 text-center text-gray-500">{t.myTickets.empty}</p>
+        <p className="mt-10 text-center text-white/55">{t.myTickets.empty}</p>
       ) : (
         <div className={`mt-6 space-y-4 ${tab === "past" ? "opacity-70" : ""}`}>
           {visible.map((ticket) => {
             const showQr = ticket.status === "CONFIRMED" || ticket.status === "CHECKED_IN";
             return (
-              <article key={ticket.id} className="rounded-xl border border-gray-200 bg-white p-5">
+              <article
+                key={ticket.id}
+                className="rounded-xl border border-white/12 bg-[#161717] p-5"
+                style={{ backgroundColor: "#161717", color: "#ffffff" }}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <Link href={`/events/${ticket.slug}`} className="font-semibold text-gray-900 hover:underline">
+                  <Link href={`/events/${ticket.slug}`} className="font-semibold text-white hover:text-[#cfff04]">
                     {ticket.title}
                   </Link>
-                  <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
+                  <span className="rounded-full border border-[#cfff04]/40 px-2.5 py-0.5 text-xs font-medium text-[#cfff04]">
                     {ticket.statusLabel}
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-gray-500">{ticket.when}</p>
-                <p className="text-sm text-gray-500">{ticket.place}</p>
+                <p className="mt-1 text-sm text-white/55">{ticket.when}</p>
+                <p className="text-sm text-white/55">{ticket.place}</p>
                 {ticket.status === "PENDING" ? (
                   <Link
                     href={`/events/${ticket.slug}/pay`}
-                    className="mt-4 inline-flex text-sm font-medium text-gray-900 underline"
+                    className="mt-4 inline-flex text-sm font-medium text-[#cfff04] hover:underline"
                   >
                     {t.myTickets.paySubmit}
                   </Link>
@@ -94,7 +98,7 @@ export function TicketList({ tickets }: { tickets: TicketItem[] }) {
                         total: String(ticket.quantity),
                       });
                       return (
-                      <div key={pass.code} className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                      <div key={pass.code} className="rounded-xl border border-white/10 bg-[#1a1b1b] p-4">
                         <QRTicket
                           ticketCode={pass.code}
                           eventTitle={ticket.title}
@@ -110,7 +114,7 @@ export function TicketList({ tickets }: { tickets: TicketItem[] }) {
                     })}
                   </div>
                 ) : (
-                  <div className="mt-4 flex min-h-24 items-center justify-center rounded-lg bg-gray-100 px-4 text-center text-sm text-gray-500">
+                  <div className="mt-4 flex min-h-24 items-center justify-center rounded-lg bg-[#1a1b1b] px-4 text-center text-sm text-white/55">
                     {t.myTickets.pendingNoQr}
                   </div>
                 )}

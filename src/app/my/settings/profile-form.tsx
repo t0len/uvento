@@ -5,7 +5,7 @@ import { updateProfile } from "@/actions/auth";
 import { useI18n } from "@/components/i18n/i18n-provider";
 
 const fieldClass =
-  "mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-1 focus:ring-gray-900";
+  "uvento-ink mt-1 block w-full rounded-lg border border-white/15 px-3 py-2 outline-none focus:border-[#cfff04] focus:ring-1 focus:ring-[#cfff04]";
 
 export function ProfileForm({
   name,
@@ -22,7 +22,7 @@ export function ProfileForm({
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label htmlFor="name" className="text-sm font-medium text-gray-500">
+        <label htmlFor="name" className="text-sm font-medium text-white/70">
           {t.common.name}
         </label>
         <input
@@ -36,7 +36,7 @@ export function ProfileForm({
         />
       </div>
       <div>
-        <label htmlFor="lastName" className="text-sm font-medium text-gray-500">
+        <label htmlFor="lastName" className="text-sm font-medium text-white/70">
           {t.common.lastName}
         </label>
         <input
@@ -50,7 +50,7 @@ export function ProfileForm({
         />
       </div>
       <div>
-        <label htmlFor="phone" className="text-sm font-medium text-gray-500">
+        <label htmlFor="phone" className="text-sm font-medium text-white/70">
           {t.common.phone}
         </label>
         <input
@@ -67,12 +67,12 @@ export function ProfileForm({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 active:scale-[0.98] disabled:opacity-50"
+        className="rounded-xl bg-[#cfff04] px-4 py-2 text-sm font-semibold text-black hover:brightness-95 active:scale-[0.98] disabled:opacity-50"
       >
         {pending ? t.common.loading : t.common.save}
       </button>
-      {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
-      {state?.success ? <p className="text-sm text-green-700">{t.common.saved}</p> : null}
+      {state?.error ? <p className="text-sm text-red-300">{state.error}</p> : null}
+      {state?.success ? <p className="text-sm text-[#cfff04]">{t.common.saved}</p> : null}
     </form>
   );
 }
